@@ -2423,6 +2423,156 @@ setTimeout(applyModules, 300);
     }
 })();
 </script>
+    <script>
+(function() {
+    const admBody = document.getElementById('admBody');
+    const firstNav = document.querySelector('.nav');
+    const vTimer = document.getElementById('vTimer');
+    if (!admBody || !firstNav || !vTimer) return;
+
+    const navBar = firstNav.parentElement;
+    const viewsParent = vTimer.parentElement;
+
+    // 1. Добавляем «Конструктор вкладок и разделов» в админ-панель
+    const tabBuilderSec = document.createElement('div');
+    tabBuilderSec.innerHTML =
+        '<hr style="margin:14px 0;border-color:var(--border);">' +
+        '<h3 style="color:#a855f7;margin-bottom:6px;">🧩 Конструктор вкладок и разделов (No-Code)</h3>' +
+        '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Переименовывайте стандартные вкладки или создавайте свои новые разделы без правки кода:</div>' +
+
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:10px;border-radius:12px;margin-bottom:10px;">' +
+            '<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Стандартные вкладки (Название и показ):</div>' +
+            '<div id="stdTabsEditor" style="display:flex;flex-direction:column;gap:6px;"></div>' +
+        '</div>' +
+
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:10px;border-radius:12px;">' +
+            '<div style="font-size:12px;font-weight:700;margin-bottom:6px;">Создать новую вкладку / раздел:</div>' +
+            '<input id="newTabName" placeholder="Название вкладки (напр. ОГЭ 9 класс)" style="margin-bottom:6px;">' +
+            '<input id="newTabTitle" placeholder="Заголовок внутри раздела..." style="margin-bottom:6px;">' +
+            '<textarea id="newTabHtml" rows="3" placeholder="Любой текст или HTML-разметка раздела..." style="margin-bottom:6px;"></textarea>' +
+            '<button id="createTabBtn" class="primary">Добавить вкладку на сайт</button>' +
+            '<div id="customTabsList" style="margin-top:8px;display:flex;flex-direction:column;gap:4px;"></div>' +
+        '</div>';
+
+    admBody.appendChild(tabBuilderSec);
+
+    // 2. Единый переключатель всех вкладок (и стандартных, и кастомных)
+    function bindAllNavs() {
+        document.querySelectorAll('.nav').forEach(function(btn) {
+            btn.onclick = function() {
+                document.querySelectorAll('.nav').forEach(function(b) { b.classList.remove('active'); });
+                document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+                btn.classList.add('active');
+                const targetId = btn.getAttribute('data-v');
+                const targetEl = document.getElementById(targetId);
+                if (targetEl) targetEl.classList.remove('hidden');
+            };
+        });
+    }
+
+    // 3. Управление стандартными вкладками
+    const stdIds = Array.of('vTimer', 'vBooks', 'vCrit', 'vDraft');
+    function applyStdTabs() {
+        const cfg = JSON.parse(localStorage.getItem('nocode_std_tabs') || '{}');
+        const edBox = document.getElementById('stdTabsEditor');
+        edBox.innerHTML = '';
+
+        stdIds.forEach(function(id) {
+            const btn = document.querySelector('.nav[data-v="' + id + '"]');
+            if (!btn) return;
+            const saved = Reflect.get(cfg, id) || { label: btn.textContent, visible: true };
+            btn.textContent = saved.label;
+            btn.classList.toggle('hidden', !saved.visible);
+
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;gap:6px;align-items:center;';
+            row.innerHTML =
+                '<input type="checkbox" ' + (saved.visible ? 'checked' : '') + ' style="width:auto;">' +
+                '<input value="' + saved.label + '" style="flex:1;padding:5px 8px;font-size:12px;">';
+
+            const chk = row.querySelector('input[type="checkbox"]');
+            const inp = row.querySelector('input:not([type="checkbox"])');
+
+            function saveRow() {
+                const cur = JSON.parse(localStorage.getItem('nocode_std_tabs') || '{}');
+                Reflect.set(cur, id, { label: inp.value.trim() || saved.label, visible: chk.checked });
+                localStorage.setItem('nocode_std_tabs', JSON.stringify(cur));
+                btn.textContent = inp.value.trim() || saved.label;
+                btn.classList.toggle('hidden', !chk.checked);
+            }
+            chk.onchange = saveRow;
+            inp.oninput = saveRow;
+            edBox.appendChild(row);
+        });
+    }
+
+    // 4. Рендер кастомных вкладок и разделов
+    function renderCustomTabs() {
+        document.querySelectorAll('.custom-nav, .custom-view').forEach(function(el) { el.remove(); });
+        const tabs = JSON.parse(localStorage.getItem('nocode_custom_tabs') || '[]');
+        const listBox = document.getElementById('customTabsList');
+        listBox.innerHTML = '';
+
+        tabs.forEach(function(t, idx) {
+            const secId = 'vCustom_' + idx;
+
+            // Кнопка в меню навигации
+            const btn = document.createElement('button');
+            btn.className = 'nav custom-nav';
+            btn.setAttribute('data-v', secId);
+            btn.textContent = t.name;
+            navBar.appendChild(btn);
+
+            // Секция контента
+            const sec = document.createElement('div');
+            sec.id = secId;
+            sec.className = 'view custom-view hidden';
+            sec.innerHTML =
+                '<div class="card" style="text-align:left;">' +
+                    '<h3 style="color:var(--cyan);margin-bottom:10px;">' + (t.title || t.name) + '</h3>' +
+                    '<div style="font-size:14px;line-height:1.55;">' + t.html + '</div>' +
+                '</div>';
+
+            const footerEl = viewsParent.lastElementChild;
+            viewsParent.insertBefore(sec, footerEl);
+
+            // Строка в списке админки
+            const item = document.createElement('div');
+            item.style.cssText = 'display:flex;justify-content:space-between;align-items:center;background:var(--glass);padding:5px 8px;border-radius:6px;font-size:12px;';
+            item.innerHTML =
+                '<span>Вкладка: <strong>' + t.name + '</strong></span>' +
+                '<button data-del-tab="' + idx + '" style="border:none;background:none;color:#f87171;padding:0 6px;">✕</button>';
+            item.querySelector('button').onclick = function() {
+                const arr = JSON.parse(localStorage.getItem('nocode_custom_tabs') || '[]');
+                arr.splice(idx, 1);
+                localStorage.setItem('nocode_custom_tabs', JSON.stringify(arr));
+                renderCustomTabs();
+            };
+            listBox.appendChild(item);
+        });
+
+        bindAllNavs();
+    }
+
+    document.getElementById('createTabBtn').onclick = function() {
+        const name = document.getElementById('newTabName').value.trim();
+        const title = document.getElementById('newTabTitle').value.trim();
+        const html = document.getElementById('newTabHtml').value.trim();
+        if (!name) return alert('Введите название кнопки вкладки!');
+        const arr = JSON.parse(localStorage.getItem('nocode_custom_tabs') || '[]');
+        arr.push({ name: name, title: title || name, html: html || 'Раздел в разработке.' });
+        localStorage.setItem('nocode_custom_tabs', JSON.stringify(arr));
+        document.getElementById('newTabName').value = '';
+        document.getElementById('newTabTitle').value = '';
+        document.getElementById('newTabHtml').value = '';
+        renderCustomTabs();
+        alert('Новая вкладка «' + name + '» добавлена в меню сайта!');
+    };
+
+    applyStdTabs();
+    renderCustomTabs();
+})();
+</script>
 </body>
 </html>
 
