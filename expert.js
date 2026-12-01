@@ -184,7 +184,7 @@ ${text}
                 })
             });
             const data = await res.json();
-            const reply = data.choices?.[0]?.message?.content;
+            const reply = data.choices && data.choices[0] ? data.choices[0].message.content : '';
             if (!reply) throw new Error(data.error?.message || 'Пустой ответ от API');
 
             resultBox.innerHTML = `<h3 style="margin-bottom:8px; color:var(--neon-cyan);">Рецензия ИИ-эксперта ФИПИ</h3><div style="white-space:pre-wrap;">${reply}</div>`;
