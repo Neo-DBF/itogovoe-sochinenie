@@ -9840,5 +9840,76 @@ button.primary {
     }, true);
 })();
 </script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    // Удаляем старые пустые заготовки
+    document.querySelectorAll('#vEgeCleanCalc, #vEgeCleanSum').forEach(function(el) { el.remove(); });
+
+    // 1. Калькулятор перевода первичных баллов ЕГЭ
+    const calcSec = document.createElement('div');
+    calcSec.id = 'vEgeCleanCalc';
+    calcSec.className = 'view hidden';
+    calcSec.innerHTML =
+        '<div class="card" style="text-align:left;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">🧮 Калькулятор перевода первичных баллов ЕГЭ</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Выберите предмет и укажите свой первичный балл за работу:</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+                '<select id="cleanScSubj" style="flex:1;min-width:180px;">' +
+                    '<option value="50">Русский язык (макс. 50 перв.)</option>' +
+                    '<option value="32">Математика профиль (макс. 32 перв.)</option>' +
+                    '<option value="29">Информатика КЕГЭ (макс. 29 перв.)</option>' +
+                    '<option value="58">Обществознание (макс. 58 перв.)</option>' +
+                    '<option value="45">Физика (макс. 45 перв.)</option>' +
+                    '<option value="42">История (макс. 42 перв.)</option>' +
+                    '<option value="57">Биология (макс. 57 перв.)</option>' +
+                    '<option value="56">Химия (макс. 56 перв.)</option>' +
+                    '<option value="82">Английский язык (макс. 82 перв.)</option>' +
+                '</select>' +
+                '<input id="cleanScRaw" type="number" min="0" max="82" value="24" style="width:130px;">' +
+            '</div>' +
+            '<div id="cleanScResult" style="background:var(--inner);border:1px solid var(--emerald);padding:12px;border-radius:12px;font-size:15px;color:var(--emerald);font-weight:700;">Первичный балл: 24 из 50 → Тестовый балл ЕГЭ: ~53 из 100</div>' +
+        '</div>';
+    wrap.insertBefore(calcSec, wrap.lastElementChild);
+
+    function updateCleanCalc() {
+        const max = Number(document.getElementById('cleanScSubj').value) || 50;
+        const raw = Math.min(max, Math.max(0, Number(document.getElementById('cleanScRaw').value) || 0));
+        const pct = raw / max;
+        const res = raw === max ? 100 : (raw === 0 ? 0 : Math.min(99, Math.round(Math.pow(pct, 0.86) * 100)));
+        document.getElementById('cleanScResult').textContent = 'Первичный балл: ' + raw + ' из ' + max + ' → Тестовый балл ЕГЭ: ~' + res + ' из 100';
+    }
+    document.getElementById('cleanScSubj').onchange = updateCleanCalc;
+    document.getElementById('cleanScRaw').oninput = updateCleanCalc;
+
+    // 2. Калькулятор суммы баллов + ИД
+    const sumSec = document.createElement('div');
+    sumSec.id = 'vEgeCleanSum';
+    sumSec.className = 'view hidden';
+    sumSec.innerHTML =
+        '<div class="card" style="text-align:left;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">📊 Калькулятор суммы баллов ЕГЭ + ИД</h3>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px;">' +
+                '<div><div style="font-size:11px;color:var(--muted);">Предмет 1</div><input id="cs1" type="number" min="0" max="100" value="82"></div>' +
+                '<div><div style="font-size:11px;color:var(--muted);">Предмет 2</div><input id="cs2" type="number" min="0" max="100" value="78"></div>' +
+                '<div><div style="font-size:11px;color:var(--muted);">Предмет 3</div><input id="cs3" type="number" min="0" max="100" value="85"></div>' +
+                '<div><div style="font-size:11px;color:var(--muted);">Бонус ИД (0–10)</div><input id="csId" type="number" min="0" max="10" value="5"></div>' +
+            '</div>' +
+            '<div id="csTotalOut" style="background:var(--inner);border:1px solid var(--cyan);padding:12px;border-radius:12px;font-size:18px;font-weight:800;color:var(--cyan);">Итоговая конкурсная сумма: 250 баллов</div>' +
+        '</div>';
+    wrap.insertBefore(sumSec, wrap.lastElementChild);
+
+    function updateCleanSum() {
+        const a = Math.min(100, Math.max(0, Number(document.getElementById('cs1').value) || 0));
+        const b = Math.min(100, Math.max(0, Number(document.getElementById('cs2').value) || 0));
+        const c = Math.min(100, Math.max(0, Number(document.getElementById('cs3').value) || 0));
+        const d = Math.min(10, Math.max(0, Number(document.getElementById('csId').value) || 0));
+        document.getElementById('csTotalOut').textContent = 'Итоговая конкурсная сумма: ' + (a + b + c + d) + ' баллов';
+    }
+    Array.of('cs1', 'cs2', 'cs3', 'csId').forEach(function(id) { document.getElementById(id).oninput = updateCleanSum; });
+})();
+</script>
 </body>
 </html>
