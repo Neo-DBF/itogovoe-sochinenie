@@ -1691,5 +1691,143 @@ setInterval(tick, 1000);
     }
 })();
 </script>
+    <script>
+(function() {
+    const vEge = document.getElementById('vEge');
+    if (!vEge) return;
+
+    // 1. КАЛЬКУЛЯТОР БАЛЛОВ ЕГЭ + ТРЕКЕР ЦЕЛИ + СПРАВОЧНИК ЧТО МОЖНО ВЗЯТЬ
+    const EGE_META = Array.of(
+        { id: 'rus', name: 'Русский язык', maxP: 50, minT: 40, items: 'Паспорт без обложки, 2–3 черные гелевые ручки. Орфографический словарь на ЕГЭ ЗАПРЕЩЕН (в отличие от ИС).' },
+        { id: 'math', name: 'Математика (профиль)', maxP: 32, minT: 40, items: 'Паспорт, черные гелевые ручки, обычная линейка без справочных формул. Калькулятор ЗАПРЕЩЕН.' },
+        { id: 'soc', name: 'Обществознание', maxP: 58, minT: 45, items: 'Паспорт, черные гелевые ручки. Дополнительные материалы не предусмотрены.' },
+        { id: 'inf', name: 'Информатика (КЕГЭ)', maxP: 29, minT: 44, items: 'Паспорт, черные гелевые ручки для черновика. На станции КЕГЭ доступны Python, C++, Pascal, LibreOffice/MS Office.' },
+        { id: 'phys', name: 'Физика', maxP: 45, minT: 39, items: 'Паспорт, черные гелевые ручки, линейка для построения графиков, непрограммируемый калькулятор (с тригонометрией).' },
+        { id: 'hist', name: 'История', maxP: 42, minT: 36, items: 'Паспорт, черные гелевые ручки. Дополнительные материалы не предусмотрены.' },
+        { id: 'bio', name: 'Биология', maxP: 57, minT: 39, items: 'Паспорт, черные гелевые ручки, непрограммируемый калькулятор.' },
+        { id: 'chem', name: 'Химия', maxP: 56, minT: 39, items: 'Паспорт, черные гелевые ручки, непрограммируемый калькулятор. Таблицы Менделеева и растворимости выдадут в КИМ.' },
+        { id: 'lit', name: 'Литература', maxP: 48, minT: 40, items: 'Паспорт, черные гелевые ручки. Книги и словари на ЕГЭ ЗАПРЕЩЕНЫ.' },
+        { id: 'geo', name: 'География', maxP: 38, minT: 40, items: 'Паспорт, черные гелевые ручки, линейка, транспортир, непрограммируемый калькулятор. Карты выдадут в КИМ.' },
+        { id: 'eng', name: 'Иностранный язык', maxP: 82, minT: 30, items: 'Паспорт, черные гелевые ручки. Личные наушники и словари ЗАПРЕЩЕНЫ.' }
+    );
+
+    const toolsCard = document.createElement('div');
+    toolsCard.className = 'card';
+    toolsCard.style.cssText = 'margin-top:14px;text-align:left;';
+    toolsCard.innerHTML =
+        '<h3 style="margin-bottom:10px;">🧮 Калькулятор баллов, трекер цели и правила ЕГЭ</h3>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+            '<select id="calcSubjSel" style="flex:1;min-width:200px;">' +
+                EGE_META.map(function(s, i) { return '<option value="' + i + '">' + s.name + '</option>'; }).join('') +
+            '</select>' +
+        '</div>' +
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:12px;border-radius:14px;margin-bottom:12px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+                '<span style="font-size:13px;color:var(--muted);">Первичные баллы: <strong id="primValTxt" style="color:var(--text);">25</strong> / <span id="primMaxTxt">50</span></span>' +
+                '<span style="font-size:15px;">Тестовый балл: <strong id="testScoreTxt" style="color:var(--cyan);font-size:20px;">50</strong> / 100</span>' +
+            '</div>' +
+            '<input type="range" id="primRange" min="0" max="50" value="25" style="width:100%;padding:0;">' +
+            '<div id="threshTxt" style="font-size:12px;margin-top:6px;"></div>' +
+        '</div>' +
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:12px;border-radius:14px;margin-bottom:12px;">' +
+            '<div style="font-size:13px;font-weight:700;margin-bottom:8px;">🎯 Трекер цели по предмету</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">' +
+                '<span style="font-size:12px;color:var(--muted);">Моя цель:</span>' +
+                '<input type="number" id="goalInp" min="30" max="100" value="85" style="width:75px;">' +
+                '<span style="font-size:12px;color:var(--muted);">Последний пробник:</span>' +
+                '<input type="number" id="mockInp" min="0" max="100" value="60" style="width:75px;">' +
+                '<button id="saveGoalBtn" class="primary">Сохранить</button>' +
+            '</div>' +
+            '<div class="pbar" style="max-width:100%;margin-bottom:6px;"><div class="pfill" id="goalBar" style="width:70%;"></div></div>' +
+            '<div id="goalStatTxt" style="font-size:12px;color:var(--cyan);"></div>' +
+        '</div>' +
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:12px;border-radius:14px;">' +
+            '<div style="font-size:13px;font-weight:700;margin-bottom:4px;color:var(--cyan);">🎒 Что разрешено взять на этот экзамен:</div>' +
+            '<div id="allowedItemsTxt" style="font-size:13px;color:var(--muted);line-height:1.45;"></div>' +
+        '</div>';
+
+    vEge.appendChild(toolsCard);
+
+    const subjSel = document.getElementById('calcSubjSel');
+    const range = document.getElementById('primRange');
+
+    function estimateSecondary(p, maxP) {
+        if (p <= 0) return 0;
+        if (p >= maxP) return 100;
+        const ratio = p / maxP;
+        // Аппроксимация нелинейной шкалы ФИПИ
+        const score = Math.round(Math.pow(ratio, 0.92) * 100);
+        return Math.min(99, Math.max(1, score));
+    }
+
+    function updateEgeTools() {
+        const idx = Number(subjSel.value) || 0;
+        const meta = EGE_META.at(idx);
+        range.max = meta.maxP;
+        if (Number(range.value) > meta.maxP) range.value = Math.round(meta.maxP / 2);
+
+        const prim = Number(range.value);
+        const testScore = estimateSecondary(prim, meta.maxP);
+
+        document.getElementById('primValTxt').textContent = prim;
+        document.getElementById('primMaxTxt').textContent = meta.maxP;
+        document.getElementById('testScoreTxt').textContent = testScore;
+
+        const passed = testScore >= meta.minT;
+        document.getElementById('threshTxt').innerHTML = passed
+            ? '<span style="color:var(--emerald);font-weight:600;">✓ Минимальный порог вуза (' + meta.minT + ' б.) пройден!</span>'
+            : '<span style="color:#f87171;font-weight:600;">✕ Ниже минимального порога вуза (' + meta.minT + ' б.)</span>';
+
+        document.getElementById('allowedItemsTxt').textContent = meta.items;
+
+        // Загружаем цель и пробник для этого предмета
+        const savedGoals = JSON.parse(localStorage.getItem('rf_ege_goals') || '{}');
+        const pair = Reflect.get(savedGoals, meta.id) || { g: 85, m: testScore };
+        document.getElementById('goalInp').value = pair.g;
+        document.getElementById('mockInp').value = pair.m;
+        renderGoalBar(pair.g, pair.m);
+    }
+
+    function renderGoalBar(g, m) {
+        const pct = Math.min(100, Math.round((m / Math.max(1, g)) * 100));
+        document.getElementById('goalBar').style.width = pct + '%';
+        const diff = g - m;
+        document.getElementById('goalStatTxt').textContent = diff <= 0
+            ? 'Цель достигнута (' + m + ' из ' + g + ' б.)! Отличный результат!'
+            : 'Прогресс: ' + pct + '% • До цели (' + g + ' б.) осталось набрать еще ' + diff + ' б.';
+    }
+
+    subjSel.onchange = function() {
+        const meta = EGE_META.at(Number(subjSel.value) || 0);
+        range.max = meta.maxP;
+        range.value = Math.round(meta.maxP * 0.65);
+        updateEgeTools();
+    };
+
+    range.oninput = function() {
+        const meta = EGE_META.at(Number(subjSel.value) || 0);
+        const prim = Number(range.value);
+        const testScore = estimateSecondary(prim, meta.maxP);
+        document.getElementById('primValTxt').textContent = prim;
+        document.getElementById('testScoreTxt').textContent = testScore;
+        const passed = testScore >= meta.minT;
+        document.getElementById('threshTxt').innerHTML = passed
+            ? '<span style="color:var(--emerald);font-weight:600;">✓ Минимальный порог вуза (' + meta.minT + ' б.) пройден!</span>'
+            : '<span style="color:#f87171;font-weight:600;">✕ Ниже минимального порога вуза (' + meta.minT + ' б.)</span>';
+    };
+
+    document.getElementById('saveGoalBtn').onclick = function() {
+        const meta = EGE_META.at(Number(subjSel.value) || 0);
+        const g = Math.min(100, Math.max(30, Number(document.getElementById('goalInp').value) || 85));
+        const m = Math.min(100, Math.max(0, Number(document.getElementById('mockInp').value) || 0));
+        const savedGoals = JSON.parse(localStorage.getItem('rf_ege_goals') || '{}');
+        Reflect.set(savedGoals, meta.id, { g: g, m: m });
+        localStorage.setItem('rf_ege_goals', JSON.stringify(savedGoals));
+        renderGoalBar(g, m);
+    };
+
+    updateEgeTools();
+})();
+</script>
 </body>
 </html>
