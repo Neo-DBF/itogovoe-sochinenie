@@ -148,72 +148,219 @@
 </div></div>
 
 <script>
-const EMS = 14100000; let sIdx = 0, tMode = false, tStart = 0;
-const pad = n => String(n).padStart(2, '0');
-function wed(y, m, n) { const d = new Date(Date.UTC(y, m, 1)); return { y, m: m + 1, d: 1 + ((3 - d.getUTCDay() + 7) % 7) + (n - 1) * 7 }; }
+const EMS = 14100000;
+let sIdx = 0, tMode = false, tStart = 0;
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function wed(y, m, n) {
+    const d = new Date(Date.UTC(y, m, 1));
+    return { y: y, m: m + 1, d: 1 + ((3 - d.getUTCDay() + 7) % 7) + (n - 1) * 7 };
+}
+
 function stages() {
-    const now = new Date(), sy = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1, ny = sy + 1;
+    const now = new Date();
+    const sy = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+    const ny = sy + 1;
     document.getElementById('pTitle').textContent = 'Итоговое сочинение ' + sy + '/' + ny;
-    const tz = Number(localStorage.getItem('tz') || 4), tzs = (tz >= 0 ? '+' : '-') + pad(Math.abs(tz)) + ':00';
-    const auto = [wed(sy, 11, 1), wed(ny, 1, 1), wed(ny, 3, 2)], cust = JSON.parse(localStorage.getItem('cdt') || '{}');
-    const nm = ['Основной срок', 'Доп. срок №1', 'Доп. срок №2'], ms = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
-    return nm.map((n, i) => {
-        if (cust[i]) { const d = new Date(cust[i] + tzs); return { n, s: d.getDate() + ' ' + ms.at(d.getMonth()), f: d.toLocaleString('ru-RU'), ms: d.getTime() }; }
-        const o = auto.at(i); return { n, s: o.d + ' ' + ms.at(o.m - 1), f: o.d + ' ' + ms.at(o.m - 1) + ' ' + o.y + ', 10:00', ms: new Date(o.y + '-' + pad(o.m) + '-' + pad(o.d) + 'T10:00:00' + tzs).getTime() };
+    const tz = Number(localStorage.getItem('tz') || 4);
+    const tzs = (tz >= 0 ? '+' : '-') + pad(Math.abs(tz)) + ':00';
+    const auto = Array.of(wed(sy, 11, 1), wed(ny, 1, 1), wed(ny, 3, 2));
+    const cust = JSON.parse(localStorage.getItem('cdt') || '{}');
+    const nm = Array.of('Основной срок', 'Доп. срок №1', 'Доп. срок №2');
+    const ms = Array.of('янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек');
+
+    return nm.map(function(n, i) {
+        const cv = Reflect.get(cust, String(i));
+        if (cv) {
+            const d = new Date(cv + tzs);
+            return { n: n, s: d.getDate() + ' ' + ms.at(d.getMonth()), f: d.toLocaleString('ru-RU'), ms: d.getTime() };
+        }
+        const o = auto.at(i);
+        return {
+            n: n,
+            s: o.d + ' ' + ms.at(o.m - 1),
+            f: o.d + ' ' + ms.at(o.m - 1) + ' ' + o.y + ', 10:00',
+            ms: new Date(o.y + '-' + pad(o.m) + '-' + pad(o.d) + 'T10:00:00' + tzs).getTime()
+        };
     });
 }
+
 function tick() {
-    const st = stages(), tz = document.getElementById('tz');
+    const st = stages();
+    const tz = document.getElementById('tz');
     document.getElementById('rBadge').textContent = tz.options.item(tz.selectedIndex).text + ' • 10:00';
-    document.getElementById('sTabs').innerHTML = st.map((x, i) => '<button class="' + (i === sIdx ? 'active' : '') + '" onclick="window.setS(' + i + ')">' + x.n + ' (' + x.s + ')</button>').join('');
-    const cur = st.at(sIdx), start = tMode ? tStart : cur.ms, end = start + EMS, now = Date.now();
-    const card = document.getElementById('mCard'), box = document.getElementById('tBox'), ban = document.getElementById('sBan');
+    document.getElementById('sTabs').innerHTML = st.map(function(x, i) {
+        return '<button class="' + (i === sIdx ? 'active' : '') + '" onclick="window.setS(' + i + ')">' + x.n + ' (' + x.s + ')</button>';
+    }).join('');
+
+    const cur = st.at(sIdx);
+    const start = tMode ? tStart : cur.ms;
+    const end = start + EMS;
+    const now = Date.now();
+    const card = document.getElementById('mCard');
+    const box = document.getElementById('tBox');
+    const ban = document.getElementById('sBan');
+
     if (now < start) {
-        card.classList.remove('live'); const d = start - now;
-        box.innerHTML = '<div class="grid4"><div class="box"><div class="val">' + pad(Math.floor(d/86400000)) + '</div><div class="lbl">Дней</div></div><div class="box"><div class="val">' + pad(Math.floor((d/3600000)%24)) + '</div><div class="lbl">Часов</div></div><div class="box"><div class="val">' + pad(Math.floor((d/60000)%60)) + '</div><div class="lbl">Минут</div></div><div class="box"><div class="val">' + pad(Math.floor((d/1000)%60)) + '</div><div class="lbl">Секунд</div></div></div>';
+        card.classList.remove('live');
+        const d = start - now;
+        box.innerHTML = '<div class="grid4">' +
+            '<div class="box"><div class="val">' + pad(Math.floor(d / 86400000)) + '</div><div class="lbl">Дней</div></div>' +
+            '<div class="box"><div class="val">' + pad(Math.floor((d / 3600000) % 24)) + '</div><div class="lbl">Часов</div></div>' +
+            '<div class="box"><div class="val">' + pad(Math.floor((d / 60000) % 60)) + '</div><div class="lbl">Минут</div></div>' +
+            '<div class="box"><div class="val">' + pad(Math.floor((d / 1000) % 60)) + '</div><div class="lbl">Секунд</div></div>' +
+        '</div>';
         ban.textContent = 'Старт: ' + cur.f;
     } else if (now < end) {
-        card.classList.add('live'); const r = end - now, p = ((now - start) / EMS) * 100;
-        box.innerHTML = '<div class="grid3"><div class="box"><div class="val">' + pad(Math.floor(r/3600000)) + '</div><div class="lbl">Часов</div></div><div class="box"><div class="val">' + pad(Math.floor((r/60000)%60)) + '</div><div class="lbl">Минут</div></div><div class="box"><div class="val">' + pad(Math.floor((r/1000)%60)) + '</div><div class="lbl">Секунд</div></div></div><div class="pbar"><div class="pfill" style="width:' + p.toFixed(1) + '%"></div></div>';
+        card.classList.add('live');
+        const r = end - now;
+        const p = ((now - start) / EMS) * 100;
+        box.innerHTML = '<div class="grid3">' +
+            '<div class="box"><div class="val">' + pad(Math.floor(r / 3600000)) + '</div><div class="lbl">Часов</div></div>' +
+            '<div class="box"><div class="val">' + pad(Math.floor((r / 60000) % 60)) + '</div><div class="lbl">Минут</div></div>' +
+            '<div class="box"><div class="val">' + pad(Math.floor((r / 1000) % 60)) + '</div><div class="lbl">Секунд</div></div>' +
+        '</div><div class="pbar"><div class="pfill" style="width:' + p.toFixed(1) + '%"></div></div>';
         ban.textContent = 'Идет экзамен (3 часа 55 минут)';
     } else {
-        card.classList.remove('live'); box.innerHTML = '<h2 style="color:var(--emerald);padding:20px;">Этап завершен!</h2>'; ban.textContent = 'Дата: ' + cur.f;
+        card.classList.remove('live');
+        box.innerHTML = '<h2 style="color:var(--emerald);padding:20px;">Этап завершен!</h2>';
+        ban.textContent = 'Дата: ' + cur.f;
     }
 }
-window.setS = i => { tMode = false; sIdx = i; tick(); };
-const chkList = ['Паспорт без обложки', '2–3 черные гелевые ручки', 'Вода без газа и перекус', 'Лекарства (если нужны)', 'Обычные наручные часы', 'Оставить телефон дома / в штабе'];
+
+window.setS = function(i) { tMode = false; sIdx = i; tick(); };
+
+const chkList = Array.of(
+    'Паспорт без обложки',
+    '2–3 черные гелевые ручки',
+    'Вода без газа и перекус',
+    'Лекарства (если нужны)',
+    'Обычные наручные часы',
+    'Оставить телефон дома / в штабе'
+);
+
 function rChk() {
-    const s = JSON.parse(localStorage.getItem('chk') || '{}'); let c = 0;
-    document.getElementById('cGrid').innerHTML = chkList.map((t, i) => { if (s[i]) c++; return '<div class="item ' + (s[i] ? 'done' : '') + '" onclick="window.tChk(' + i + ')">' + (s[i] ? '✓ ' : '☐ ') + t + '</div>'; }).join('');
+    const s = JSON.parse(localStorage.getItem('chk') || '{}');
+    let c = 0;
+    document.getElementById('cGrid').innerHTML = chkList.map(function(t, i) {
+        const done = Boolean(Reflect.get(s, String(i)));
+        if (done) c++;
+        return '<div class="item ' + (done ? 'done' : '') + '" onclick="window.tChk(' + i + ')">' + (done ? '✓ ' : '☐ ') + t + '</div>';
+    }).join('');
     document.getElementById('cCount').textContent = c + '/' + chkList.length;
 }
-window.tChk = i => { const s = JSON.parse(localStorage.getItem('chk') || '{}'); s[i] = !s[i]; localStorage.setItem('chk', JSON.stringify(s)); rChk(); };
-document.getElementById('bGrid').innerHTML = ['«Капитанская дочка» — честь, долг, выбор', '«Судьба человека» — война, гуманизм, стойкость', '«Война и мир» — смысл жизни, семья, патриотизм', '«Преступление и наказание» — совесть, раскаяние'].map(b => '<div class="item">' + b + '</div>').join('');
-document.getElementById('crList').innerHTML = ['Т1: Объем от 250 слов (рек. 350+)', 'Т2: Самостоятельность работы', 'К1: Соответствие теме (обязательно)', 'К2: Литературный аргумент (обязательно)', 'К3–К5: Композиция, речь, грамотность (нужен зачет хотя бы по 1)'].map(c => '<div class="item">' + c + '</div>').join('');
-const tz = document.getElementById('tz'); tz.value = new URLSearchParams(location.search).get('tz') || localStorage.getItem('tz') || '4';
-tz.onchange = () => { localStorage.setItem('tz', tz.value); tick(); };
-const th = document.getElementById('th'); th.value = localStorage.getItem('th') || 'winter'; document.documentElement.setAttribute('data-theme', th.value);
-th.onchange = () => { localStorage.setItem('th', th.value); document.documentElement.setAttribute('data-theme', th.value); };
-document.querySelectorAll('.nav').forEach(b => b.onclick = () => { document.querySelectorAll('.nav').forEach(x => x.classList.remove('active')); document.querySelectorAll('.view').forEach(x => x.classList.add('hidden')); b.classList.add('active'); document.getElementById(b.getAttribute('data-v')).classList.remove('hidden'); });
-document.getElementById('shareBtn').onclick = () => { const u = new URL(location.href); u.searchParams.set('tz', tz.value); navigator.clipboard.writeText(u.toString()); alert('Ссылка скопирована!'); };
-document.getElementById('rndTop').onclick = () => { const t = ['Какие поступки заслуживают уважения?', 'Почему важно уметь прощать?', 'Роль семьи в жизни человека']; document.getElementById('topInp').value = t.at(Math.floor(Math.random()*t.length)); };
-document.getElementById('txtArea').oninput = e => { document.getElementById('wCnt').textContent = 'Слов: ' + e.target.value.trim().split(/\s+/).filter(Boolean).length + ' / 250'; };
-document.getElementById('chkBtn').onclick = () => { const v = document.getElementById('txtArea').value.trim(), w = v.split(/\s+/).filter(Boolean).length, b = /(пушкин|толстой|достоевский|шолохов|роман|повесть|рассказ|герой|«)/i.test(v), r = document.getElementById('resBox'); r.classList.remove('hidden'); r.textContent = 'Слов: ' + w + (w>=250?' (Т1: ЗАЧЕТ)':' (Т1: НЕЗАЧЕТ)') + ' • Аргумент К2: ' + (b?'ЗАЧЕТ':'НЕЗАЧЕТ'); };
+
+window.tChk = function(i) {
+    const s = JSON.parse(localStorage.getItem('chk') || '{}');
+    Reflect.set(s, String(i), !Reflect.get(s, String(i)));
+    localStorage.setItem('chk', JSON.stringify(s));
+    rChk();
+};
+
+document.getElementById('bGrid').innerHTML = Array.of(
+    '«Капитанская дочка» — честь, долг, выбор',
+    '«Судьба человека» — война, гуманизм, стойкость',
+    '«Война и мир» — смысл жизни, семья, патриотизм',
+    '«Преступление и наказание» — совесть, раскаяние'
+).map(function(b) { return '<div class="item">' + b + '</div>'; }).join('');
+
+document.getElementById('crList').innerHTML = Array.of(
+    'Т1: Объем от 250 слов (рек. 350+)',
+    'Т2: Самостоятельность работы',
+    'К1: Соответствие теме (обязательно)',
+    'К2: Литературный аргумент (обязательно)',
+    'К3–К5: Композиция, речь, грамотность (нужен зачет хотя бы по 1)'
+).map(function(c) { return '<div class="item">' + c + '</div>'; }).join('');
+
+const tz = document.getElementById('tz');
+tz.value = new URLSearchParams(location.search).get('tz') || localStorage.getItem('tz') || '4';
+tz.onchange = function() { localStorage.setItem('tz', tz.value); tick(); };
+
+const th = document.getElementById('th');
+th.value = localStorage.getItem('th') || 'winter';
+document.documentElement.setAttribute('data-theme', th.value);
+th.onchange = function() { localStorage.setItem('th', th.value); document.documentElement.setAttribute('data-theme', th.value); };
+
+document.querySelectorAll('.nav').forEach(function(b) {
+    b.onclick = function() {
+        document.querySelectorAll('.nav').forEach(function(x) { x.classList.remove('active'); });
+        document.querySelectorAll('.view').forEach(function(x) { x.classList.add('hidden'); });
+        b.classList.add('active');
+        document.getElementById(b.getAttribute('data-v')).classList.remove('hidden');
+    };
+});
+
+document.getElementById('shareBtn').onclick = function() {
+    const u = new URL(location.href);
+    u.searchParams.set('tz', tz.value);
+    navigator.clipboard.writeText(u.toString());
+    alert('Ссылка скопирована!');
+};
+
+document.getElementById('rndTop').onclick = function() {
+    const t = Array.of('Какие поступки заслуживают уважения?', 'Почему важно уметь прощать?', 'Роль семьи в жизни человека');
+    document.getElementById('topInp').value = t.at(Math.floor(Math.random() * t.length));
+};
+
+document.getElementById('txtArea').oninput = function(e) {
+    document.getElementById('wCnt').textContent = 'Слов: ' + e.target.value.trim().split(/\s+/).filter(Boolean).length + ' / 250';
+};
+
+document.getElementById('chkBtn').onclick = function() {
+    const v = document.getElementById('txtArea').value.trim();
+    const w = v.split(/\s+/).filter(Boolean).length;
+    const b = /(пушкин|толстой|достоевский|шолохов|роман|повесть|рассказ|герой|«)/i.test(v);
+    const r = document.getElementById('resBox');
+    r.classList.remove('hidden');
+    r.textContent = 'Слов: ' + w + (w >= 250 ? ' (Т1: ЗАЧЕТ)' : ' (Т1: НЕЗАЧЕТ)') + ' • Аргумент К2: ' + (b ? 'ЗАЧЕТ' : 'НЕЗАЧЕТ');
+};
+
 const mod = document.getElementById('admModal');
-document.getElementById('admOpen').onclick = () => mod.classList.remove('hidden');
-document.getElementById('admClose').onclick = () => mod.classList.add('hidden');
-document.getElementById('pBtn').onclick = () => { if (document.getElementById('pInp').value === (localStorage.getItem('pass') || 'Neo-DBF')) { document.getElementById('admAuth').classList.add('hidden'); document.getElementById('admBody').classList.remove('hidden'); } else alert('Неверный пароль'); };
-document.getElementById('pReset').onclick = () => { if ((prompt('Почта автора:')||'').trim().toLowerCase() === 'borisov.danil678@gmail.com') { localStorage.removeItem('pass'); alert('Сброшен на Neo-DBF'); } };
-document.getElementById('alSave').onclick = () => { localStorage.setItem('al', document.getElementById('alInp').value); rAl(); };
-document.getElementById('alDel').onclick = () => { localStorage.removeItem('al'); rAl(); };
-document.getElementById('dtSave').onclick = () => { const c = JSON.parse(localStorage.getItem('cdt') || '{}'); c[document.getElementById('stSel').value] = document.getElementById('dtInp').value; localStorage.setItem('cdt', JSON.stringify(c)); tick(); };
-document.getElementById('dtAuto').onclick = () => { localStorage.removeItem('cdt'); tick(); };
-document.getElementById('tExam').onclick = () => { tMode = !tMode; tStart = Date.now(); mod.classList.add('hidden'); tick(); };
-document.getElementById('sPass').onclick = () => { localStorage.setItem('pass', document.getElementById('nPass').value); alert('Сохранено'); };
-function rAl() { const a = localStorage.getItem('al'), el = document.getElementById('alertBox'); if (a) { el.textContent = a; el.classList.remove('hidden'); } else el.classList.add('hidden'); }
-const vc = Number(localStorage.getItem('vc') || 0) + 1; localStorage.setItem('vc', vc); document.getElementById('visCnt').textContent = vc;
-const nx = stages().findIndex(s => (s.ms + EMS) > Date.now()); if (nx !== -1) sIdx = nx;
-rAl(); rChk(); tick(); setInterval(tick, 1000);
-    </script>
+document.getElementById('admOpen').onclick = function() { mod.classList.remove('hidden'); };
+document.getElementById('admClose').onclick = function() { mod.classList.add('hidden'); };
+document.getElementById('pBtn').onclick = function() {
+    if (document.getElementById('pInp').value === (localStorage.getItem('pass') || 'Neo-DBF')) {
+        document.getElementById('admAuth').classList.add('hidden');
+        document.getElementById('admBody').classList.remove('hidden');
+    } else {
+        alert('Неверный пароль');
+    }
+};
+document.getElementById('pReset').onclick = function() {
+    if ((prompt('Почта автора:') || '').trim().toLowerCase() === 'borisov.danil678@gmail.com') {
+        localStorage.removeItem('pass');
+        alert('Сброшен на Neo-DBF');
+    }
+};
+document.getElementById('alSave').onclick = function() { localStorage.setItem('al', document.getElementById('alInp').value); rAl(); };
+document.getElementById('alDel').onclick = function() { localStorage.removeItem('al'); rAl(); };
+document.getElementById('dtSave').onclick = function() {
+    const c = JSON.parse(localStorage.getItem('cdt') || '{}');
+    Reflect.set(c, document.getElementById('stSel').value, document.getElementById('dtInp').value);
+    localStorage.setItem('cdt', JSON.stringify(c));
+    tick();
+};
+document.getElementById('dtAuto').onclick = function() { localStorage.removeItem('cdt'); tick(); };
+document.getElementById('tExam').onclick = function() { tMode = !tMode; tStart = Date.now(); mod.classList.add('hidden'); tick(); };
+document.getElementById('sPass').onclick = function() { localStorage.setItem('pass', document.getElementById('nPass').value); alert('Сохранено'); };
+
+function rAl() {
+    const a = localStorage.getItem('al');
+    const el = document.getElementById('alertBox');
+    if (a) { el.textContent = a; el.classList.remove('hidden'); } else { el.classList.add('hidden'); }
+}
+
+const vc = Number(localStorage.getItem('vc') || 0) + 1;
+localStorage.setItem('vc', vc);
+document.getElementById('visCnt').textContent = vc;
+
+const nx = stages().findIndex(function(s) { return (s.ms + EMS) > Date.now(); });
+if (nx !== -1) sIdx = nx;
+
+rAl();
+rChk();
+tick();
+setInterval(tick, 1000);
+</script>
 </body>
 </html>
