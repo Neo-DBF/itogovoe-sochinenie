@@ -5989,5 +5989,175 @@ createInteractiveMapWidget(vEge.firstElementChild, 1, true);
     }
 })();
 </script>
+    <script>
+(function() {
+    const oldBtn = document.getElementById('burgerMenuBtn');
+    if (!oldBtn) return;
+
+    // Клонируем кнопку, чтобы сбросить старые конфликтующие обработчики
+    const burgerBtn = oldBtn.cloneNode(true);
+    oldBtn.parentNode.replaceChild(burgerBtn, oldBtn);
+
+    // Создаем чистое выдвижное меню со всеми 5 полочками
+    const navModal = document.createElement('div');
+    navModal.id = 'cleanShelvesModal';
+    navModal.className = 'modal hidden';
+    navModal.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,15,0.82);z-index:9999;display:flex;justify-content:flex-start;padding:0;';
+
+    const navBox = document.createElement('div');
+    navBox.style.cssText = 'width:300px;max-width:86vw;height:100%;background:var(--bg);background-image:var(--grad);border-right:1px solid var(--border);padding:18px 14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;';
+    navModal.appendChild(navBox);
+    document.body.appendChild(navModal);
+
+    const SHELVES = Array.of(
+        {
+            title: '✍️ Итоговое сочинение',
+            open: true,
+            items: Array.of(
+                { type: 'is', key: 'is_timer', label: '⏱ Таймер, Таро и чеклист' },
+                { type: 'is', key: 'is_wave', label: '🗺️ Карта РФ и волна' },
+                { type: 'is', key: 'is_books', label: '📚 Банк аргументов (К2)' },
+                { type: 'is', key: 'is_crit', label: '📋 Критерии ФИПИ' },
+                { type: 'is', key: 'is_draft', label: '📝 Черновик и симулятор' }
+            )
+        },
+        {
+            title: '🎓 ЕГЭ 2027',
+            open: true,
+            items: Array.of(
+                { type: 'ege', key: 'ege_timers', label: '⏱ Таймеры, карта и ФИПИ' },
+                { type: 'ege', key: 'ege_calc', label: '🧮 Калькулятор баллов и цели' },
+                { type: 'ege', key: 'ege_uni', label: '📊 Сумма баллов + ИД' },
+                { type: 'ege', key: 'ege_motiv', label: '🔮 Звезды и Шар судьбы' }
+            )
+        },
+        {
+            title: '🏛 Поступление и ресурсы',
+            open: false,
+            items: Array.of(
+                { type: 'id', id: 'vUniFinder', label: '🎯 Подбор вуза по ЕГЭ' },
+                { type: 'id', id: 'vTrajectory', label: '🧭 Траектория поступления' },
+                { type: 'id', id: 'vSchools', label: '🏫 Онлайн-школы и форматы' },
+                { type: 'id', id: 'vUsefulLinks', label: '🔗 Официальные ссылки (ФИПИ)' }
+            )
+        },
+        {
+            title: '🎮 Интерактив и Антистресс',
+            open: false,
+            items: Array.of(
+                { type: 'id', id: 'vMiniGames', label: '🕹️ Игровой клуб (ИС и ЕГЭ)' },
+                { type: 'id', id: 'vSurprise', label: '⏳ Капсула времени и Шар' },
+                { type: 'id', id: 'vAchievements', label: '🏆 Достижения и готовность' }
+            )
+        },
+        {
+            title: '💬 Сообщество и Автор',
+            open: false,
+            items: Array.of(
+                { type: 'id', id: 'vAuthorLetter', label: '💌 Письмо от автора' },
+                { type: 'id', id: 'vSupportWall', label: '🤝 Стена поддержки' },
+                { type: 'id', id: 'vReviews', label: '⭐ Отзывы о платформе' }
+            )
+        }
+    );
+
+    function openSectionItem(item) {
+        navModal.classList.add('hidden');
+        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+        const vEge = document.getElementById('vEge');
+        if (vEge) vEge.classList.add('hidden');
+
+        if (item.type === 'is') {
+            const vTimer = document.getElementById('vTimer');
+            const mCard = document.getElementById('mCard');
+            const cGrid = document.getElementById('cGrid');
+            const chkCard = cGrid ? cGrid.closest('.card') : null;
+
+            if (item.key === 'is_timer' || item.key === 'is_wave') {
+                if (vTimer) {
+                    vTimer.classList.remove('hidden');
+                    Array.from(vTimer.children).forEach(function(ch) {
+                        const isMain = (ch === mCard || ch === chkCard || (ch.querySelector && ch.querySelector('#tarotDeck')));
+                        ch.classList.toggle('hidden', item.key === 'is_timer' ? !isMain : isMain);
+                    });
+                }
+            } else if (item.key === 'is_books') {
+                const el = document.getElementById('vBooks');
+                if (el) el.classList.remove('hidden');
+            } else if (item.key === 'is_crit') {
+                const el = document.getElementById('vCrit');
+                if (el) el.classList.remove('hidden');
+            } else if (item.key === 'is_draft') {
+                const el = document.getElementById('vDraft');
+                if (el) el.classList.remove('hidden');
+            }
+        } else if (item.type === 'ege' && vEge) {
+            vEge.classList.remove('hidden');
+            const cards = Array.from(vEge.children);
+            cards.forEach(function(c, i) {
+                if (item.key === 'ege_timers') c.classList.toggle('hidden', i !== 0);
+                else if (item.key === 'ege_calc') c.classList.toggle('hidden', i !== 1);
+                else if (item.key === 'ege_uni') c.classList.toggle('hidden', i !== 2);
+                else if (item.key === 'ege_motiv') c.classList.toggle('hidden', i < 3);
+            });
+        } else if (item.type === 'id') {
+            const target = document.getElementById(item.id);
+            if (target) target.classList.remove('hidden');
+        }
+    }
+
+    function renderMenu() {
+        navBox.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">' +
+                '<strong style="color:var(--cyan);font-size:16px;">🧭 Навигация</strong>' +
+                '<button id="closeCleanMenuBtn">✕</button>' +
+            '</div>';
+
+        document.getElementById('closeCleanMenuBtn').onclick = function() {
+            navModal.classList.add('hidden');
+        };
+
+        SHELVES.forEach(function(shelf) {
+            const grp = document.createElement('div');
+            grp.style.cssText = 'border:1px solid var(--border);border-radius:12px;background:var(--inner);overflow:hidden;';
+
+            const head = document.createElement('button');
+            head.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;border:none;background:transparent;padding:10px 12px;font-weight:700;font-size:13px;color:var(--cyan);border-radius:0;';
+            head.innerHTML = '<span>' + shelf.title + '</span><span>' + (shelf.open ? '▾' : '▸') + '</span>';
+
+            const body = document.createElement('div');
+            body.style.cssText = 'display:' + (shelf.open ? 'flex' : 'none') + ';flex-direction:column;gap:4px;padding:0 8px 8px 8px;';
+
+            head.onclick = function() {
+                shelf.open = !shelf.open;
+                body.style.display = shelf.open ? 'flex' : 'none';
+                head.lastElementChild.textContent = shelf.open ? '▾' : '▸';
+            };
+
+            shelf.items.forEach(function(it) {
+                if (it.type === 'id' && !document.getElementById(it.id)) return;
+                const b = document.createElement('button');
+                b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);';
+                b.textContent = it.label;
+                b.onclick = function() { openSectionItem(it); };
+                body.appendChild(b);
+            });
+
+            grp.appendChild(head);
+            grp.appendChild(body);
+            navBox.appendChild(grp);
+        });
+    }
+
+    burgerBtn.onclick = function() {
+        renderMenu();
+        navModal.classList.remove('hidden');
+    };
+
+    navModal.onclick = function(e) {
+        if (e.target === navModal) navModal.classList.add('hidden');
+    };
+})();
+</script>
 </body>
 </html>
