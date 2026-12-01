@@ -4002,5 +4002,93 @@ createInteractiveMapWidget(vEge.firstElementChild, 1, true);
     }, 450);
 })();
 </script>
+    <script>
+(function() {
+    const extra = Array.of(
+        { id: 'vSurprise', label: '⏳ Капсула времени и Шар' },
+        { id: 'vSchools', label: '🏫 Онлайн-школы и форматы ЕГЭ' },
+        { id: 'vTrajectory', label: '🧭 Траектория поступления в вуз' },
+        { id: 'vUsefulLinks', label: '🔗 Полезные ссылки (ФИПИ, ВУЗ)' }
+    );
+    const list = document.getElementById('drawerCustomList');
+    const lbl = document.getElementById('drawerCustomSec');
+    if (!list) return;
+    list.innerHTML = '';
+    extra.forEach(function(item) {
+        const sec = document.getElementById(item.id);
+        if (!sec) return;
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.style.textAlign = 'left';
+        b.textContent = item.label;
+        b.onclick = function() {
+            document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+            const vEge = document.getElementById('vEge');
+            if (vEge) vEge.classList.add('hidden');
+            const hol = document.getElementById('holidayBannerCard');
+            if (hol) hol.classList.add('hidden');
+            sec.classList.remove('hidden');
+            const modal = list.closest('.modal');
+            if (modal) modal.classList.add('hidden');
+        };
+        list.appendChild(b);
+    });
+    if (lbl && list.children.length) lbl.classList.remove('hidden');
+})();
+</script>
+    <script>
+(function() {
+    // 1. Принудительно запускаем праздничную карточку и фон для текущей даты
+    const holCard = document.getElementById('holidayBannerCard');
+    const holSel = document.getElementById('holPreviewSel');
+    if (holSel) {
+        holSel.dispatchEvent(new Event('change'));
+    } else if (holCard) {
+        holCard.classList.remove('hidden');
+    }
+
+    // 2. Закрепляем 4 дополнительных раздела в меню ☰ Разделы при каждом открытии
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    function restoreExtraMenu() {
+        const extra = Array.of(
+            { id: 'vSurprise', label: '⏳ Капсула времени и Шар' },
+            { id: 'vSchools', label: '🏫 Онлайн-школы и форматы ЕГЭ' },
+            { id: 'vTrajectory', label: '🧭 Траектория поступления в вуз' },
+            { id: 'vUsefulLinks', label: '🔗 Полезные ссылки (ФИПИ, ВУЗ)' }
+        );
+        const list = document.getElementById('drawerCustomList');
+        const lbl = document.getElementById('drawerCustomSec');
+        if (!list) return;
+        extra.forEach(function(item) {
+            if (list.querySelector('[data-extra="' + item.id + '"]')) return;
+            const sec = document.getElementById(item.id);
+            if (!sec) return;
+            const b = document.createElement('button');
+            b.className = 'nav-item';
+            b.setAttribute('data-extra', item.id);
+            b.style.textAlign = 'left';
+            b.textContent = item.label;
+            b.onclick = function() {
+                document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+                const vEge = document.getElementById('vEge');
+                if (vEge) vEge.classList.add('hidden');
+                if (holCard) holCard.classList.add('hidden');
+                sec.classList.remove('hidden');
+                const modal = list.closest('.modal');
+                if (modal) modal.classList.add('hidden');
+            };
+            list.appendChild(b);
+        });
+        if (lbl && list.children.length) lbl.classList.remove('hidden');
+    }
+
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(restoreExtraMenu, 10);
+        });
+    }
+    restoreExtraMenu();
+})();
+</script>
 </body>
 </html>
