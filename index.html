@@ -6830,5 +6830,2006 @@ createInteractiveMapWidget(vEge.firstElementChild, 1, true);
     document.getElementById('stopRelaxBtn').onclick = stopRelaxMusic;
 })();
 </script>
+    <script>
+(function() {
+    const gamesSec = document.getElementById('vMiniGames');
+    if (!gamesSec) return;
+
+    const tabsBar = gamesSec.querySelector('.mg-tab') ? gamesSec.querySelector('.mg-tab').parentElement : null;
+    if (!tabsBar) return;
+
+    // 1. Добавляем 2 новые кнопки в панель вкладок Игрового клуба
+    const tabMem = document.createElement('button');
+    tabMem.className = 'mg-tab';
+    tabMem.setAttribute('data-mg', 'memory');
+    tabMem.style.fontSize = '12px';
+    tabMem.textContent = '🧠 Мемори: Книги (К2)';
+    tabsBar.appendChild(tabMem);
+
+    const tabBin = document.createElement('button');
+    tabBin.className = 'mg-tab';
+    tabBin.setAttribute('data-mg', 'binary');
+    tabBin.style.fontSize = '12px';
+    tabBin.textContent = '🔢 Спринт: Системы (КЕГЭ)';
+    tabsBar.appendChild(tabBin);
+
+    // 2. Панель Игры 5: Мемори «Автор и Книга»
+    const memPanel = document.createElement('div');
+    memPanel.id = 'mg_memory';
+    memPanel.className = 'card mg-panel hidden';
+    memPanel.style.textAlign = 'center';
+    memPanel.innerHTML =
+        '<h4 style="color:var(--emerald);margin-bottom:4px;">🧠 Мемори: Найди пару «Автор — Произведение»</h4>' +
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Открывайте карточки по две, чтобы закрепить универсальные аргументы для К2:</p>' +
+        '<div id="memStats" style="font-size:13px;color:var(--cyan);font-weight:700;margin-bottom:10px;">Ходов: 0 • Найдено пар: 0 / 6</div>' +
+        '<div id="memGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:12px;"></div>' +
+        '<button id="resetMemBtn" class="primary">🔄 Перемешать карточки</button>';
+    gamesSec.appendChild(memPanel);
+
+    // 3. Панель Игры 6: Спринт систем счисления
+    const binPanel = document.createElement('div');
+    binPanel.id = 'mg_binary';
+    binPanel.className = 'card mg-panel hidden';
+    binPanel.style.textAlign = 'center';
+    binPanel.innerHTML =
+        '<h4 style="color:#facc15;margin-bottom:4px;">🔢 Спринт систем счисления (КЕГЭ №14)</h4>' +
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Переведите число в десятичную систему счисления как можно быстрее:</p>' +
+        '<div id="binScoreRow" style="font-size:13px;color:var(--emerald);font-weight:700;margin-bottom:10px;">Очки: 0 • Серия: 0</div>' +
+        '<div id="binTaskText" style="font-size:24px;font-weight:800;color:var(--cyan);margin-bottom:12px;font-family:monospace;">10110₂ = ?₁₀</div>' +
+        '<div id="binOptsBox" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;"></div>' +
+        '<div id="binFeedback" style="font-size:13px;min-height:20px;"></div>';
+    gamesSec.appendChild(binPanel);
+
+    // Обновляем переключение всех 6 вкладок Игрового клуба
+    gamesSec.querySelectorAll('.mg-tab').forEach(function(btn) {
+        btn.onclick = function() {
+            gamesSec.querySelectorAll('.mg-tab').forEach(function(b) { b.classList.remove('active'); });
+            gamesSec.querySelectorAll('.mg-panel').forEach(function(p) { p.classList.add('hidden'); });
+            btn.classList.add('active');
+            const target = document.getElementById('mg_' + btn.getAttribute('data-mg'));
+            if (target) target.classList.remove('hidden');
+        };
+    });
+
+    // --- ЛОГИКА МЕМОРИ: АВТОР И КНИГА ---
+    const PAIRS_DB = Array.of(
+        { id: 1, text: 'А.С. Пушкин' }, { id: 1, text: '«Капитанская дочка»' },
+        { id: 2, text: 'Ф.М. Достоевский' }, { id: 2, text: '«Преступление и наказание»' },
+        { id: 3, text: 'Л.Н. Толстой' }, { id: 3, text: '«Война и мир»' },
+        { id: 4, text: 'М.А. Булгаков' }, { id: 4, text: '«Мастер и Маргарита»' },
+        { id: 5, text: 'М.Ю. Лермонтов' }, { id: 5, text: '«Герой нашего времени»' },
+        { id: 6, text: 'А.П. Чехов' }, { id: 6, text: '«Ионыч»' }
+    );
+
+    let flipped = Array.of();
+    let matchedPairs = 0;
+    let moves = 0;
+    let lockBoard = false;
+
+    function initMemoryGame() {
+        const grid = document.getElementById('memGrid');
+        flipped = Array.of();
+        matchedPairs = 0;
+        moves = 0;
+        lockBoard = false;
+        document.getElementById('memStats').textContent = 'Ходов: 0 • Найдено пар: 0 / 6';
+
+        const deck = PAIRS_DB.slice().sort(function() { return Math.random() - 0.5; });
+        grid.innerHTML = '';
+
+        deck.forEach(function(card) {
+            const btn = document.createElement('button');
+            btn.style.cssText = 'height:68px;padding:8px;font-size:12px;font-weight:700;border-radius:10px;background:var(--inner);border:1px solid var(--cyan);color:var(--cyan);display:flex;align-items:center;justify-content:center;text-align:center;';
+            btn.textContent = '📖 ?';
+            btn.setAttribute('data-pair', String(card.id));
+            btn.setAttribute('data-label', card.text);
+
+            btn.onclick = function() {
+                if (lockBoard || btn.getAttribute('data-done') === '1' || flipped.includes(btn)) return;
+
+                btn.textContent = card.text;
+                btn.style.background = 'rgba(56, 189, 248, 0.2)';
+                btn.style.color = '#f8fafc';
+                flipped.push(btn);
+
+                if (flipped.length === 2) {
+                    moves++;
+                    const c1 = flipped.at(0);
+                    const c2 = flipped.at(1);
+                    if (c1.getAttribute('data-pair') === c2.getAttribute('data-pair')) {
+                        c1.setAttribute('data-done', '1');
+                        c2.setAttribute('data-done', '1');
+                        c1.style.borderColor = 'var(--emerald)';
+                        c2.style.borderColor = 'var(--emerald)';
+                        matchedPairs++;
+                        flipped = Array.of();
+                    } else {
+                        lockBoard = true;
+                        setTimeout(function() {
+                            c1.textContent = '📖 ?';
+                            c2.textContent = '📖 ?';
+                            c1.style.background = 'var(--inner)';
+                            c2.style.background = 'var(--inner)';
+                            c1.style.color = 'var(--cyan)';
+                            c2.style.color = 'var(--cyan)';
+                            flipped = Array.of();
+                            lockBoard = false;
+                        }, 800);
+                    }
+                    document.getElementById('memStats').textContent =
+                        matchedPairs === 6
+                            ? '🎉 Победа! Все 6 пар найдены за ' + moves + ' ходов!'
+                            : 'Ходов: ' + moves + ' • Найдено пар: ' + matchedPairs + ' / 6';
+                }
+            };
+            grid.appendChild(btn);
+        });
+    }
+
+    document.getElementById('resetMemBtn').onclick = initMemoryGame;
+    initMemoryGame();
+
+    // --- ЛОГИКА СПРИНТА СИСТЕМ СЧИСЛЕНИЯ ---
+    let binScore = 0;
+    let binStreak = 0;
+
+    function nextBinaryTask() {
+        const base = Math.random() > 0.35 ? 2 : 8;
+        const num = Math.floor(Math.random() * 55) + 9;
+        const repr = num.toString(base);
+        document.getElementById('binTaskText').textContent = repr + (base === 2 ? '₂' : '₈') + ' = ?₁₀';
+
+        const distract1 = num + (Math.random() > 0.5 ? 2 : -2);
+        const distract2 = num + (Math.random() > 0.5 ? 4 : -3);
+        const opts = Array.of(num, distract1, distract2).sort(function() { return Math.random() - 0.5; });
+
+        const box = document.getElementById('binOptsBox');
+        box.innerHTML = opts.map(function(val) {
+            return '<button class="bin-opt" style="font-size:17px;padding:10px 22px;font-family:monospace;">' + val + '</button>';
+        }).join('');
+
+        box.querySelectorAll('.bin-opt').forEach(function(b) {
+            b.onclick = function() {
+                const fb = document.getElementById('binFeedback');
+                if (Number(b.textContent) === num) {
+                    binScore += 10;
+                    binStreak++;
+                    fb.innerHTML = '<span style="color:var(--emerald);font-weight:700;">✓ Верно! ' + repr + ' → ' + num + '</span>';
+                } else {
+                    binStreak = 0;
+                    fb.innerHTML = '<span style="color:#f87171;font-weight:700;">✕ Ошибка! Правильный ответ: ' + num + '</span>';
+                }
+                document.getElementById('binScoreRow').textContent = 'Очки: ' + binScore + ' • Серия: ' + binStreak;
+                nextBinaryTask();
+            };
+        });
+    }
+
+    nextBinaryTask();
+})();
+</script>
+    <script>
+(function() {
+    const gamesSec = document.getElementById('vMiniGames');
+    if (!gamesSec) return;
+
+    const tabsBar = gamesSec.querySelector('.mg-tab') ? gamesSec.querySelector('.mg-tab').parentElement : null;
+    if (!tabsBar) return;
+
+    // 1. Добавляем кнопки 7-й и 8-й игр в панель вкладок
+    const tabPunct = document.createElement('button');
+    tabPunct.className = 'mg-tab';
+    tabPunct.setAttribute('data-mg', 'punct');
+    tabPunct.style.fontSize = '12px';
+    tabPunct.textContent = '🎯 Сапер запятых (ЕГЭ №21)';
+    tabsBar.appendChild(tabPunct);
+
+    const tabHist = document.createElement('button');
+    tabHist.className = 'mg-tab';
+    tabHist.setAttribute('data-mg', 'hist');
+    tabHist.style.fontSize = '12px';
+    tabHist.textContent = '🏛 Хронология (История)';
+    tabsBar.appendChild(tabHist);
+
+    // 2. Панель Игры 7: Сапер запятых (ЕГЭ)
+    const punctPanel = document.createElement('div');
+    punctPanel.id = 'mg_punct';
+    punctPanel.className = 'card mg-panel hidden';
+    punctPanel.style.textAlign = 'left';
+    punctPanel.innerHTML =
+        '<h4 style="color:var(--cyan);margin-bottom:4px;">🎯 Сапер запятых (Пунктуация ЕГЭ)</h4>' +
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Нажмите на цифры, на месте которых в предложении <strong>нужны запятые</strong>, и нажмите «Проверить»:</p>' +
+        '<div id="punctSentenceBox" style="background:var(--inner);border:1px solid var(--border);padding:14px;border-radius:12px;font-size:14px;line-height:1.65;margin-bottom:10px;"></div>' +
+        '<div id="punctDigitsRow" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;"></div>' +
+        '<div style="display:flex;gap:8px;align-items:center;">' +
+            '<button id="checkPunctBtn" class="primary">Проверить расстановку</button>' +
+            '<button id="nextPunctBtn">Следующее предложение ⏭</button>' +
+        '</div>' +
+        '<div id="punctFeedback" style="font-size:13px;margin-top:8px;min-height:20px;"></div>';
+    gamesSec.appendChild(punctPanel);
+
+    // 3. Панель Игры 8: Историческая хронология
+    const histPanel = document.createElement('div');
+    histPanel.id = 'mg_hist';
+    histPanel.className = 'card mg-panel hidden';
+    histPanel.style.textAlign = 'left';
+    histPanel.innerHTML =
+        '<h4 style="color:#facc15;margin-bottom:4px;">🏛 Хронология России (Задание №2 ЕГЭ История)</h4>' +
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Нажмите на события строго в хронологическом порядке (от самого раннего к более позднему):</p>' +
+        '<div id="histOrderProgress" style="font-size:12px;color:var(--emerald);margin-bottom:8px;min-height:18px;">Ваш порядок: пока пусто</div>' +
+        '<div id="histEventsList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;"></div>' +
+        '<div id="histFeedback" style="font-size:13px;min-height:20px;"></div>';
+    gamesSec.appendChild(histPanel);
+
+    // Обновляем переключение всех 8 вкладок Игрового клуба
+    gamesSec.querySelectorAll('.mg-tab').forEach(function(btn) {
+        btn.onclick = function() {
+            gamesSec.querySelectorAll('.mg-tab').forEach(function(b) { b.classList.remove('active'); });
+            gamesSec.querySelectorAll('.mg-panel').forEach(function(p) { p.classList.add('hidden'); });
+            btn.classList.add('active');
+            const target = document.getElementById('mg_' + btn.getAttribute('data-mg'));
+            if (target) target.classList.remove('hidden');
+        };
+    });
+
+    // --- ЛОГИКА САПЕРА ЗАПЯТЫХ ---
+    const PUNCT_TASKS = Array.of(
+        {
+            text: 'Ветер (1) дувший с моря (2) внезапно утих (3) и на горизонте (4) показались первые огни порта.',
+            digits: Array.of(1, 2, 3, 4),
+            ans: '1,2,3',
+            hint: '1, 2 — причастный оборот после определяемого слова; 3 — перед И в сложносочиненном предложении; 4 — запятая не нужна.'
+        },
+        {
+            text: 'Когда наступил вечер (1) и зажглись фонари (2) мы вышли на набережную (3) которая тянулась вдоль всей бухты.',
+            digits: Array.of(1, 2, 3),
+            ans: '2,3',
+            hint: '1 — однородные придаточные соединены союзом И (запятая не ставится); 2 и 3 — границы придаточных предложений.'
+        },
+        {
+            text: 'Книга (1) прочитанная в детстве (2) остается в памяти на всю жизнь (3) однако с годами (4) мы открываем в ней новые смыслы.',
+            digits: Array.of(1, 2, 3, 4),
+            ans: '1,2,3',
+            hint: '1, 2 — причастный оборот; 3 — перед противительным союзом ОДНАКО; 4 — после ОДНАКО запятая не ставится.'
+        }
+    );
+
+    let curPunct = null;
+    let selectedDigits = Array.of();
+
+    function loadPunctTask() {
+        curPunct = PUNCT_TASKS.at(Math.floor(Math.random() * PUNCT_TASKS.length));
+        selectedDigits = Array.of();
+        document.getElementById('punctSentenceBox').textContent = curPunct.text;
+        document.getElementById('punctFeedback').textContent = '';
+
+        const row = document.getElementById('punctDigitsRow');
+        row.innerHTML = curPunct.digits.map(function(d) {
+            return '<button class="p-dig-btn" data-d="' + d + '" style="min-width:44px;font-weight:700;">(' + d + ')</button>';
+        }).join('');
+
+        row.querySelectorAll('.p-dig-btn').forEach(function(b) {
+            b.onclick = function() {
+                const num = Number(b.getAttribute('data-d'));
+                if (selectedDigits.includes(num)) {
+                    selectedDigits = selectedDigits.filter(function(x) { return x !== num; });
+                    b.classList.remove('active');
+                } else {
+                    selectedDigits.push(num);
+                    b.classList.add('active');
+                }
+            };
+        });
+    }
+
+    document.getElementById('checkPunctBtn').onclick = function() {
+        const userAns = selectedDigits.slice().sort(function(a, b) { return a - b; }).join(',');
+        const fb = document.getElementById('punctFeedback');
+        if (userAns === curPunct.ans) {
+            fb.innerHTML = '<span style="color:var(--emerald);font-weight:700;">✅ Идеально! Ответ: ' + curPunct.ans + '.</span> ' + curPunct.hint;
+        } else {
+            fb.innerHTML = '<span style="color:#f87171;font-weight:700;">❌ Ошибка! Правильный ответ: ' + curPunct.ans + '.</span> ' + curPunct.hint;
+        }
+    };
+    document.getElementById('nextPunctBtn').onclick = loadPunctTask;
+    loadPunctTask();
+
+    // --- ЛОГИКА ИСТОРИЧЕСКОЙ ХРОНОЛОГИИ ---
+    const HIST_SETS = Array.of(
+        Array.of(
+            { year: 988, title: 'Крещение Руси князем Владимиром' },
+            { year: 1380, title: 'Куликовская битва' },
+            { year: 1703, title: 'Основание Санкт-Петербурга' }
+        ),
+        Array.of(
+            { year: 1812, title: 'Бородинское сражение' },
+            { year: 1861, title: 'Отмена крепостного права Александром II' },
+            { year: 1961, title: 'Первый полет человека в космос (Ю.А. Гагарин)' }
+        ),
+        Array.of(
+            { year: 1147, title: 'Первое летописное упоминание о Москве' },
+            { year: 1612, title: 'Освобождение Москвы Вторым ополчением' },
+            { year: 1945, title: 'Победа в Великой Отечественной войне' }
+        )
+    );
+
+    function loadHistSet() {
+        const set = HIST_SETS.at(Math.floor(Math.random() * HIST_SETS.length));
+        const shuffled = set.slice().sort(function() { return Math.random() - 0.5; });
+        const picked = Array.of();
+        const box = document.getElementById('histEventsList');
+        const prog = document.getElementById('histOrderProgress');
+        const fb = document.getElementById('histFeedback');
+
+        prog.textContent = 'Ваш порядок: выберите самое раннее событие...';
+        fb.textContent = '';
+        box.innerHTML = '';
+
+        shuffled.forEach(function(ev) {
+            const btn = document.createElement('button');
+            btn.style.cssText = 'text-align:left;padding:10px 12px;font-size:13px;';
+            btn.textContent = '📜 ' + ev.title;
+            btn.onclick = function() {
+                if (picked.includes(ev)) return;
+                picked.push(ev);
+                btn.classList.add('active');
+                btn.textContent = '✅ ' + picked.length + '. ' + ev.title;
+                prog.textContent = 'Выбрано: ' + picked.length + ' из 3';
+
+                if (picked.length === 3) {
+                    const ok = picked.at(0).year < picked.at(1).year && picked.at(1).year < picked.at(2).year;
+                    if (ok) {
+                        fb.innerHTML = '<span style="color:var(--emerald);font-weight:700;">🎉 Точно! Хронология: ' +
+                            picked.map(function(x) { return x.year + ' г.'; }).join(' → ') + '</span>';
+                        setTimeout(loadHistSet, 1600);
+                    } else {
+                        fb.innerHTML = '<span style="color:#f87171;font-weight:700;">❌ Порядок нарушен! Попробуйте заново.</span>';
+                        setTimeout(loadHistSet, 1300);
+                    }
+                }
+            };
+            box.appendChild(btn);
+        });
+    }
+
+    loadHistSet();
+})();
+</script>
+    <script>
+(function() {
+    if (!window.READERS_CLUB_BOOKS) return;
+
+    const BATCH_1 = Array.of(
+        { id: 29, title: 'Евгений Онегин', author: 'А.С. Пушкин', genre: 'classic', mood: 'deep', size: 'medium', isArg: true, desc: 'Энциклопедия русской жизни, роман о дружбе, безответной любви, долге и запоздалом раскаянии.' },
+        { id: 30, title: 'Отцы и дети', author: 'И.С. Тургенев', genre: 'classic', mood: 'deep', size: 'medium', isArg: true, desc: 'Вечный конфликт поколений, испытание нигилизма любовью и спор о роли науки и искусства.' },
+        { id: 31, title: 'Обломов', author: 'И.А. Гончаров', genre: 'classic', mood: 'deep', size: 'big', isArg: true, desc: 'История о лени, мечтах, настоящей дружбе Штольца и о том, как легко упустить собственную жизнь.' },
+        { id: 32, title: 'Гроза', author: 'А.Н. Островский', genre: 'classic', mood: 'deep', size: 'short', isArg: true, desc: 'Драма о деспотизме «темного царства», свободе личности и силе совести.' },
+        { id: 33, title: 'Бесприданница', author: 'А.Н. Островский', genre: 'classic', mood: 'deep', size: 'short', isArg: true, desc: 'Трагедия чистого сердца в мире, где всё измеряется деньгами и выгодой.' },
+        { id: 34, title: 'Вишневый сад', author: 'А.П. Чехов', genre: 'classic', mood: 'irony', size: 'short', isArg: true, desc: 'Пьеса о смене эпох, неумении жить в настоящем и прощании с прошлым.' },
+        { id: 35, title: 'Крыжовник', author: 'А.П. Чехов', genre: 'classic', mood: 'deep', size: 'short', isArg: true, desc: 'Короткий рассказ о ложных жизненных целях и о том, как мелкая мечта способна очерствить душу.' },
+        { id: 36, title: 'Человек в футляре', author: 'А.П. Чехов', genre: 'classic', mood: 'irony', size: 'short', isArg: true, desc: 'История о страхе перед переменами и добровольном бегстве от живой жизни.' },
+        { id: 37, title: 'Господин из Сан-Франциско', author: 'И.А. Бунин', genre: 'classic', mood: 'deep', size: 'short', isArg: true, desc: 'Философский рассказ о тщеславии, богатстве и бессилии денег перед вечностью.' },
+        { id: 38, title: 'Темные аллеи', author: 'И.А. Бунин', genre: 'romance', mood: 'deep', size: 'short', isArg: true, desc: 'Цикл пронзительных историй о любви, памяти и встречах спустя десятилетия.' },
+        { id: 39, title: 'Куст сирени', author: 'А.И. Куприн', genre: 'romance', mood: 'inspiration', size: 'short', isArg: true, desc: 'Светлый рассказ о взаимовыручке в семье, когда любовь помогает преодолеть любую преграду.' },
+        { id: 40, title: 'Чудесный доктор', author: 'А.И. Куприн', genre: 'classic', mood: 'inspiration', size: 'short', isArg: true, desc: 'Рождественская история о бескорыстном милосердии врача Пирогова, спасшем целую семью.' },
+        { id: 41, title: 'Старуха Изергиль', author: 'Максим Горький', genre: 'classic', mood: 'inspiration', size: 'short', isArg: true, desc: 'Легенды о гордом эгоисте Ларре и самоотверженном Данко, осветившем людям путь своим сердцем.' },
+        { id: 42, title: 'На дне', author: 'Максим Горький', genre: 'classic', mood: 'deep', size: 'short', isArg: true, desc: 'Философская драма о споре между горькой правдой и утешительной ложью.' },
+        { id: 43, title: 'Тихий Дон', author: 'М.А. Шолохов', genre: 'classic', mood: 'deep', size: 'big', isArg: true, desc: 'Мощная эпопея о трагедии Гражданской войны, сломанных судьбах, семье и поиске правды.' },
+        { id: 44, title: 'А зори здесь тихие...', author: 'Борис Васильев', genre: 'classic', mood: 'deep', size: 'medium', isArg: true, desc: 'Пронзительная повесть о подвиге пяти девушек-зенитчиц, вставших на пути врага.' },
+        { id: 45, title: 'В списках не значился', author: 'Борис Васильев', genre: 'classic', mood: 'inspiration', size: 'medium', isArg: true, desc: 'История невероятного мужества молодого лейтенанта при обороне Брестской крепости.' },
+        { id: 46, title: 'Сотников', author: 'Василь Быков', genre: 'classic', mood: 'deep', size: 'medium', isArg: true, desc: 'Жесткий психологический выбор между предательством ради спасения шкуры и верностью совести.' },
+        { id: 47, title: 'Уроки французского', author: 'В.Г. Распутин', genre: 'classic', mood: 'inspiration', size: 'short', isArg: true, desc: 'Трогательный рассказ о гордости, доброте учительницы и духовных уроках на всю жизнь.' },
+        { id: 48, title: 'Прощание с Матерой', author: 'В.Г. Распутин', genre: 'classic', mood: 'deep', size: 'medium', isArg: true, desc: 'Повесть о связи человека с родной землей, памятью предков и ценой технического прогресса.' },
+        { id: 49, title: 'Конь с розовой гривой', author: 'В.П. Астафьев', genre: 'classic', mood: 'inspiration', size: 'short', isArg: true, desc: 'Теплый рассказ из детства об обмане, муках совести и безусловном прощении бабушки.' },
+        { id: 50, title: 'Царь-рыба', author: 'В.П. Астафьев', genre: 'classic', mood: 'deep', size: 'big', isArg: true, desc: 'Размышления об ответственности человека перед природой и собственной совестью.' },
+        { id: 51, title: 'Белый Бим Черное ухо', author: 'Г.Н. Троепольский', genre: 'classic', mood: 'deep', size: 'medium', isArg: true, desc: 'История безграничной собачьей верности, проверяющая людей на доброту и жестокость.' },
+        { id: 52, title: 'Чучело', author: 'В.К. Железников', genre: 'modern', mood: 'deep', size: 'medium', isArg: true, desc: 'Сильная повесть о школьной травле, смелости пойти против толпы и силе благородства.' },
+        { id: 53, title: 'Мертвые души', author: 'Н.В. Гоголь', genre: 'classic', mood: 'irony', size: 'medium', isArg: true, desc: 'Бессмертная поэма о человеческих пороках, жадности, духовном омертвении и судьбе России.' },
+        { id: 54, title: 'Шинель', author: 'Н.В. Гоголь', genre: 'classic', mood: 'deep', size: 'short', isArg: true, desc: 'История «маленького человека» Акакия Башмачкина и равнодушия жестокого общества.' },
+        { id: 55, title: 'Ревизор', author: 'Н.В. Гоголь', genre: 'classic', mood: 'irony', size: 'short', isArg: true, desc: 'Блестящая комедия о страхе перед разоблачением, чинопочитании и человеческой глупости.' },
+        { id: 56, title: 'Тарас Бульба', author: 'Н.В. Гоголь', genre: 'adventure', mood: 'drive', size: 'medium', isArg: true, desc: 'Героическая повесть о товариществе, верности Родине и трагическом предательстве сына.' },
+        { id: 57, title: 'Очарованный странник', author: 'Н.С. Лесков', genre: 'adventure', mood: 'drive', size: 'medium', isArg: true, desc: 'Увлекательная история скитаний богатыря Ивана Флягина в поисках своего предназначения.' },
+        { id: 58, title: 'Левша', author: 'Н.С. Лесков', genre: 'classic', mood: 'irony', size: 'short', isArg: true, desc: 'Сказ о талантливом тульском мастере, патриотизме и равнодушии чиновников.' },
+        { id: 59, title: 'Доктор Живаго', author: 'Б.Л. Пастернак', genre: 'classic', mood: 'deep', size: 'big', isArg: true, desc: 'Роман о судьбе интеллигента в эпоху революций, искусстве, любви и внутренней свободе.' },
+        { id: 60, title: 'Матренин двор', author: 'А.И. Солженицын', genre: 'classic', mood: 'deep', size: 'short', isArg: true, desc: 'Рассказ о праведнице, которая всю жизнь бескорыстно помогала людям, не требуя ничего взамен.' },
+        { id: 61, title: 'О дивный новый мир', author: 'Олдос Хаксли', genre: 'dystopia', mood: 'deep', size: 'medium', isArg: true, desc: 'Антиутопия об обществе потребления, где люди добровольно отказались от свободы и чувств ради комфорта.' },
+        { id: 62, title: 'Скотный двор', author: 'Джордж Оруэлл', genre: 'dystopia', mood: 'irony', size: 'short', isArg: true, desc: 'Острая сатирическая притча о том, как идеи равенства могут переродиться в тиранию.' },
+        { id: 63, title: 'Повелитель мух', author: 'Уильям Голдинг', genre: 'adventure', mood: 'deep', size: 'medium', isArg: true, desc: 'История школьников на необитаемом острове, показывающая, как быстро слетает налет цивилизации.' },
+        { id: 64, title: 'Убить пересмешника', author: 'Харпер Ли', genre: 'modern', mood: 'inspiration', size: 'medium', isArg: true, desc: 'Книга о справедливости, воспитании совести, смелости защищать невиновного и борьбе с предрассудками.' }
+    );
+
+    BATCH_1.forEach(function(b) { window.READERS_CLUB_BOOKS.push(b); });
+})();
+</script>
+<script>
+(function() {
+    if (!window.READERS_CLUB_BOOKS) return;
+
+    const BATCH_2 = Array.of(
+        { id: 65, title: 'Старик и море', author: 'Эрнест Хемингуэй', genre: 'adventure', mood: 'inspiration', size: 'short', isArg: true, desc: 'Притча о несгибаемой воле человека в схватке со стихией: человека можно уничтожить, но нельзя победить.' },
+        { id: 66, title: 'Прощай, оружие!', author: 'Эрнест Хемингуэй', genre: 'romance', mood: 'deep', size: 'medium', isArg: true, desc: 'Антивоенный роман о любви, которая становится единственным спасением среди хаоса.' },
+        { id: 67, title: 'На Западном фронте без перемен', author: 'Эрих Мария Ремарк', genre: 'classic', mood: 'deep', size: 'medium', isArg: true, desc: 'Исповедь «потерянного поколения» о бессмысленности войны и ценности человеческой жизни.' },
+        { id: 68, title: 'Триумфальная арка', author: 'Эрих Мария Ремарк', genre: 'romance', mood: 'deep', size: 'big', isArg: false, desc: 'Атмосферный роман о враче-эмигранте в предвоенном Париже, любви и внутренней стойкости.' },
+        { id: 69, title: 'Великий Гэтсби', author: 'Фрэнсис Скотт Фицджеральд', genre: 'classic', mood: 'deep', size: 'short', isArg: true, desc: 'История о погоне за иллюзорной мечтой, одиночестве среди роскоши и цене прошлого.' },
+        { id: 70, title: 'Загадочная история Бенджамина Баттона', author: 'Фрэнсис Скотт Фицджеральд', genre: 'fantasy', mood: 'irony', size: 'short', isArg: true, desc: 'Необычная новелла о человеке, который родился стариком и молодел с каждым прожитым годом.' },
+        { id: 71, title: 'Вино из одуванчиков', author: 'Рэй Брэдбери', genre: 'modern', mood: 'inspiration', size: 'medium', isArg: true, desc: 'Теплая, солнечная книга о лете, детстве, ценности каждого мгновения и связи поколений.' },
+        { id: 72, title: 'Марсианские хроники', author: 'Рэй Брэдбери', genre: 'scifi', mood: 'deep', size: 'medium', isArg: true, desc: 'Поэтичная фантастика об освоении Марса, одиночестве и ошибках, которые люди приносят с собой.' },
+        { id: 73, title: 'Вельд', author: 'Рэй Брэдбери', genre: 'scifi', mood: 'deep', size: 'short', isArg: true, desc: 'Короткий рассказ-предупреждение о том, как гаджеты и технологии могут заменить детям живых родителей.' },
+        { id: 74, title: 'Улыбка', author: 'Рэй Брэдбери', genre: 'dystopia', mood: 'inspiration', size: 'short', isArg: true, desc: 'Рассказ о разрушенном мире будущего и мальчике, который спас кусочек «Моны Лизы» как символ надежды.' },
+        { id: 75, title: 'Я, робот', author: 'Айзек Азимов', genre: 'scifi', mood: 'drive', size: 'medium', isArg: true, desc: 'Классика научной фантастики о трех законах робототехники, искусственном интеллекте и этике науки.' },
+        { id: 76, title: 'Конец Вечности', author: 'Айзек Азимов', genre: 'scifi', mood: 'drive', size: 'medium', isArg: true, desc: 'Захватывающий роман о путешествиях во времени и о том, можно ли исправлять историю ради безопасности.' },
+        { id: 77, title: 'Солярис', author: 'Станислав Лем', genre: 'scifi', mood: 'deep', size: 'medium', isArg: true, desc: 'Глубокий роман о встрече с непостижимым разумом океана, совести и памяти человека.' },
+        { id: 78, title: 'Трудно быть богом', author: 'А. и Б. Стругацкие', genre: 'scifi', mood: 'deep', size: 'medium', isArg: true, desc: 'Роман о наблюдателе с Земли на средневековой планете и о том, можно ли насильно осчастливить общество.' },
+        { id: 79, title: 'Понедельник начинается в субботу', author: 'А. и Б. Стругацкие', genre: 'fantasy', mood: 'irony', size: 'medium', isArg: false, desc: 'Культовая научная сказка об институте чародейства и волшебства, где настоящие ученые любят свою работу.' },
+        { id: 80, title: 'Голова профессора Доуэля', author: 'Александр Беляев', genre: 'scifi', mood: 'drive', size: 'short', isArg: true, desc: 'Фантастический детектив о великом научном открытии и преступлении ради чужой славы.' },
+        { id: 81, title: 'Человек-амфибия', author: 'Александр Беляев', genre: 'scifi', mood: 'romance', size: 'medium', isArg: true, desc: 'История юноши Ихтиандра, способного жить под водой, его первой любви и столкновения с миром наживы.' },
+        { id: 82, title: 'Гиперболоид инженера Гарина', author: 'А.Н. Толстой', genre: 'scifi', mood: 'drive', size: 'medium', isArg: true, desc: 'Приключенческий роман об ученом-одиночке, который использовал великое изобретение ради власти над миром.' },
+        { id: 83, title: 'Убийство в Восточном экспрессе', author: 'Агата Кристи', genre: 'detective', mood: 'drive', size: 'medium', isArg: true, desc: 'Знаменитое расследование Эркюля Пуаро в застрявшем в снегах поезде, где у каждого пассажира есть мотив.' },
+        { id: 84, title: 'Этюд в багровых тонах', author: 'Артур Конан Дойл', genre: 'detective', mood: 'drive', size: 'short', isArg: false, desc: 'Первое знакомство Шерлока Холмса и доктора Ватсона и расследование загадочного преступления в Лондоне.' },
+        { id: 85, title: 'Лунный камень', author: 'Уилки Коллинз', genre: 'detective', mood: 'drive', size: 'big', isArg: false, desc: 'Первый классический английский детектив о похищении священного индийского алмаза.' },
+        { id: 86, title: 'Три мушкетера', author: 'Александр Дюма', genre: 'adventure', mood: 'drive', size: 'big', isArg: true, desc: 'Бессмертный роман о верной дружбе, чести, приключениях и девизе «Один за всех, и все за одного!».' },
+        { id: 87, title: 'Остров сокровищ', author: 'Роберт Льюис Стивенсон', genre: 'adventure', mood: 'drive', size: 'medium', isArg: false, desc: 'Эталонная пиратская история о карте Флинта, смелости юного Джима Хокинса и коварном Джоне Сильвере.' },
+        { id: 88, title: 'Двадцать тысяч лье под водой', author: 'Жюль Верн', genre: 'adventure', mood: 'drive', size: 'big', isArg: false, desc: 'Кругосветное подводное путешествие на «Наутилусе» с загадочным капитаном Немо.' },
+        { id: 89, title: 'Таинственный остров', author: 'Жюль Верн', genre: 'adventure', mood: 'inspiration', size: 'big', isArg: true, desc: 'Гимн науке, труду и товариществу: пятеро смельчаков превращают необитаемый остров в цветущий край.' },
+        { id: 90, title: 'Белый Клык', author: 'Джек Лондон', genre: 'adventure', mood: 'inspiration', size: 'medium', isArg: true, desc: 'История полуволка-полусобаки о выживании на суровом Севере и о том, как доброта способна приручить даже дикого зверя.' },
+        { id: 91, title: 'Мартин Иден', author: 'Джек Лондон', genre: 'classic', mood: 'inspiration', size: 'big', isArg: true, desc: 'Сильный роман о простом моряке, который благодаря титаническому самообразованию стал известным писателем.' },
+        { id: 92, title: 'Любовь к жизни', author: 'Джек Лондон', genre: 'adventure', mood: 'inspiration', size: 'short', isArg: true, desc: 'Рассказ о невероятной воле человека, выжившего в ледяной пустыне вопреки предательству товарища.' },
+        { id: 93, title: 'Джейн Эйр', author: 'Шарлотта Бронте', genre: 'romance', mood: 'inspiration', size: 'big', isArg: true, desc: 'История сироты с сильным характером, сохранившей чувство собственного достоинства и верность своим принципам.' },
+        { id: 94, title: 'Гордость и предубеждение', author: 'Джейн Остин', genre: 'romance', mood: 'irony', size: 'medium', isArg: true, desc: 'Остроумный роман о том, как первые впечатления бывают обманчивы и как важно уметь признавать свои ошибки.' },
+        { id: 95, title: 'Хоббит, или Туда и обратно', author: 'Дж.Р.Р. Толкин', genre: 'fantasy', mood: 'inspiration', size: 'medium', isArg: true, desc: 'Уютное и героическое приключение домоседа Бильбо Бэггинса, открывшего в себе смелость и верность друзьям.' },
+        { id: 96, title: 'Властелин колец', author: 'Дж.Р.Р. Толкин', genre: 'fantasy', mood: 'inspiration', size: 'big', isArg: true, desc: 'Великая сага о дружбе, жертвенности и о том, что даже самый маленький человек способен изменить ход истории.' },
+        { id: 97, title: 'Гарри Поттер и философский камень', author: 'Дж.К. Роулинг', genre: 'fantasy', mood: 'inspiration', size: 'medium', isArg: true, desc: 'История о дружбе, выборе между правильным и легким и о том, что любовь сильнее любой темной магии.' },
+        { id: 98, title: 'Алхимик', author: 'Пауло Коэльо', genre: 'modern', mood: 'inspiration', size: 'short', isArg: true, desc: 'Философская притча о поиске своей Своей Судьбы, умении слышать знаки мира и не сдаваться на полпути.' },
+        { id: 99, title: 'Мальчик в полосатой пижаме', author: 'Джон Бойн', genre: 'modern', mood: 'deep', size: 'short', isArg: true, desc: 'Пронзительная история дружбы двух мальчиков по разные стороны колючей проволоки.' },
+        { id: 100, title: 'Дары волхвов', author: 'О. Генри', genre: 'romance', mood: 'inspiration', size: 'short', isArg: true, desc: 'Трогательная новелла о любящих супругах, пожертвовавших самым дорогим ради подарка друг другу.' }
+    );
+
+    BATCH_2.forEach(function(b) { window.READERS_CLUB_BOOKS.push(b); });
+
+    // Перерисовываем сетку и счетчик книг (теперь их ровно 100!)
+    const searchInp = document.getElementById('rcSearchInp');
+    if (searchInp) searchInp.dispatchEvent(new Event('input'));
+
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                const clubBtn = document.querySelector('[data-club-btn="1"]');
+                if (clubBtn) clubBtn.textContent = '📖 Клуб читателей (100 книг)';
+            }, 40);
+        });
+    }
+})();
+</script>
+<script>
+(function() {
+    const gamesSec = document.getElementById('vMiniGames');
+    if (!gamesSec) return;
+
+    const tabsBar = gamesSec.querySelector('.mg-tab') ? gamesSec.querySelector('.mg-tab').parentElement : null;
+    if (!tabsBar) return;
+
+    // 1. Добавляем кнопки 9-й и 10-й игр в панель вкладок Игрового клуба
+    const tabLit = document.createElement('button');
+    tabLit.className = 'mg-tab';
+    tabLit.setAttribute('data-mg', 'litfact');
+    tabLit.style.fontSize = '12px';
+    tabLit.textContent = '🎭 Фактчек книг (К2)';
+    tabsBar.appendChild(tabLit);
+
+    const tabSci = document.createElement('button');
+    tabSci.className = 'mg-tab';
+    tabSci.setAttribute('data-mg', 'science');
+    tabSci.style.fontSize = '12px';
+    tabSci.textContent = '🧪 Научный блиц (Хим/Био)';
+    tabsBar.appendChild(tabSci);
+
+    // 2. Панель Игры 9: Литературный фактчек
+    const litPanel = document.createElement('div');
+    litPanel.id = 'mg_litfact';
+    litPanel.className = 'card mg-panel hidden';
+    litPanel.style.textAlign = 'center';
+    litPanel.innerHTML =
+        '<h4 style="color:var(--cyan);margin-bottom:4px;">🎭 Верю — не верю: Литературный фактчек</h4>' +
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Проверьте знание сюжетов, чтобы не получить незачет за фактическую ошибку в сочинении:</p>' +
+        '<div id="litFactScore" style="font-size:13px;color:var(--emerald);font-weight:700;margin-bottom:10px;">Счет: 0 • Серия: 0</div>' +
+        '<div id="litFactCard" style="background:var(--inner);border:1px solid var(--border);padding:16px;border-radius:12px;font-size:14px;line-height:1.5;margin-bottom:12px;"></div>' +
+        '<div style="display:flex;gap:10px;justify-content:center;margin-bottom:8px;">' +
+            '<button id="litTrueBtn" class="primary" style="padding:10px 24px;">✅ Правда</button>' +
+            '<button id="litFalseBtn" style="padding:10px 24px;border-color:#f87171;color:#fca5a5;">❌ Фейк</button>' +
+        '</div>' +
+        '<div id="litFactFb" style="font-size:13px;min-height:20px;"></div>';
+    gamesSec.appendChild(litPanel);
+
+    // 3. Панель Игры 10: Научный блиц (Химия и Биология)
+    const sciPanel = document.createElement('div');
+    sciPanel.id = 'mg_science';
+    sciPanel.className = 'card mg-panel hidden';
+    sciPanel.style.textAlign = 'center';
+    sciPanel.innerHTML =
+        '<h4 style="color:var(--emerald);margin-bottom:4px;">🧪 Научный блиц: Химия и Биология ЕГЭ</h4>' +
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Определите вещество, формулу или клеточную структуру по описанию:</p>' +
+        '<div id="sciScoreRow" style="font-size:13px;color:var(--cyan);font-weight:700;margin-bottom:10px;">Очки: 0</div>' +
+        '<div id="sciQuestionBox" style="background:var(--inner);border:1px solid var(--border);padding:14px;border-radius:12px;font-size:14px;margin-bottom:12px;"></div>' +
+        '<div id="sciOptsBox" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:8px;"></div>' +
+        '<div id="sciFb" style="font-size:13px;min-height:20px;"></div>';
+    gamesSec.appendChild(sciPanel);
+
+    // Обновляем переключение всех 10 вкладок Игрового клуба
+    gamesSec.querySelectorAll('.mg-tab').forEach(function(btn) {
+        btn.onclick = function() {
+            gamesSec.querySelectorAll('.mg-tab').forEach(function(b) { b.classList.remove('active'); });
+            gamesSec.querySelectorAll('.mg-panel').forEach(function(p) { p.classList.add('hidden'); });
+            btn.classList.add('active');
+            const target = document.getElementById('mg_' + btn.getAttribute('data-mg'));
+            if (target) target.classList.remove('hidden');
+        };
+    });
+
+    // --- ЛОГИКА ЛИТЕРАТУРНОГО ФАКТЧЕКА ---
+    const LIT_FACTS = Array.of(
+        { text: 'В романе «Капитанская дочка» Петр Гринев подарил Емельяну Пугачеву заячий тулуп на постоялом дворе.', ok: true, exp: 'Верно! Именно этот поступок спас Гриневу жизнь в Белогорской крепости.' },
+        { text: 'В романе «Преступление и наказание» Соня Мармеладова уговорила Раскольникова сбежать за границу.', ok: false, exp: 'Фейк! Соня убедила Раскольникова явиться с повинной и принять страдание.' },
+        { text: 'В рассказе М.А. Шолохова «Судьба человека» Андрей Соколов усыновил сироту Ванюшу, назвавшись его отцом.', ok: true, exp: 'Верно! Это один из сильнейших примеров милосердия и душевной щедрости.' },
+        { text: 'В повести М.А. Булгакова «Собачье сердце» профессор Преображенский превратил кота Бегемота в человека.', ok: false, exp: 'Фейк! Профессор пересадил гипофиз человека бездомному псу Шарику.' },
+        { text: 'В антиутопии Рэя Брэдбери «451 градус по Фаренгейту» пожарные не тушили дома, а сжигали книги.', ok: true, exp: 'Верно! Главный герой Гай Монтэг сам был пожарным, но прозрел и начал спасать книги.' },
+        { text: 'В пьесе А.Н. Островского «Гроза» Катерина уехала жить в Москву вместе с Борисом.', ok: false, exp: 'Фейк! Борис уехал в Сибирь по воле дяди, а Катерина бросилась с обрыва в Волгу.' },
+        { text: 'В рассказе К.Г. Паустовского «Телеграмма» Настя успела приехать к матери до ее смерти.', ok: false, exp: 'Фейк! Настя опоздала и приехала уже после похорон — в этом главный трагизм рассказа.' },
+        { text: 'В романе Л.Н. Толстого «Война и мир» семья Ростовых отдала подводы раненым солдатам при отступлении из Москвы.', ok: true, exp: 'Верно! Наташа Ростова настояла, чтобы сбросить вещи и вывезти раненых.' }
+    );
+
+    let lfScore = 0, lfStreak = 0, curFact = null;
+    function nextLitFact() {
+        curFact = LIT_FACTS.at(Math.floor(Math.random() * LIT_FACTS.length));
+        document.getElementById('litFactCard').textContent = curFact.text;
+    }
+
+    function answerLitFact(userChoice) {
+        const fb = document.getElementById('litFactFb');
+        if (userChoice === curFact.ok) {
+            lfScore += 10; lfStreak++;
+            fb.innerHTML = '<span style="color:var(--emerald);font-weight:700;">✓ Точно!</span> ' + curFact.exp;
+        } else {
+            lfStreak = 0;
+            fb.innerHTML = '<span style="color:#f87171;font-weight:700;">✕ Ошибка!</span> ' + curFact.exp;
+        }
+        document.getElementById('litFactScore').textContent = 'Счет: ' + lfScore + ' • Серия: ' + lfStreak;
+        nextLitFact();
+    }
+
+    document.getElementById('litTrueBtn').onclick = function() { answerLitFact(true); };
+    document.getElementById('litFalseBtn').onclick = function() { answerLitFact(false); };
+    nextLitFact();
+
+    // --- ЛОГИКА НАУЧНОГО БЛИЦА ---
+    const SCI_TASKS = Array.of(
+        { q: 'Двумембранный органоид клетки, синтезирующий АТФ («энергетическая станция»):', opts: Array.of('Митохондрия', 'Рибосома', 'Лизосома'), ans: 'Митохондрия' },
+        { q: 'Тривиальное название гидроксида натрия (NaOH) в химии:', opts: Array.of('Едкий натр', 'Гашеная известь', 'Пищевая сода'), ans: 'Едкий натр' },
+        { q: 'Газ, вызывающий помутнение известковой воды (Ca(OH)₂):', opts: Array.of('Углекислый газ (CO₂)', 'Кислород (O₂)', 'Азот (N₂)'), ans: 'Углекислый газ (CO₂)' },
+        { q: 'Фаза деления клетки, в которой хромосомы выстраиваются по экватору:', opts: Array.of('Метафаза', 'Профаза', 'Телофаза'), ans: 'Метафаза' },
+        { q: 'Самый электроотрицательный химический элемент в таблице Менделеева:', opts: Array.of('Фтор (F)', 'Кислород (O)', 'Хлор (Cl)'), ans: 'Фтор (F)' }
+    );
+
+    let sciScore = 0;
+    function nextSciTask() {
+        const t = SCI_TASKS.at(Math.floor(Math.random() * SCI_TASKS.length));
+        document.getElementById('sciQuestionBox').textContent = t.q;
+        const box = document.getElementById('sciOptsBox');
+        box.innerHTML = t.opts.slice().sort(function() { return Math.random() - 0.5; }).map(function(o) {
+            return '<button class="sci-opt" style="padding:8px 16px;font-size:13px;">' + o + '</button>';
+        }).join('');
+
+        box.querySelectorAll('.sci-opt').forEach(function(b) {
+            b.onclick = function() {
+                const fb = document.getElementById('sciFb');
+                if (b.textContent === t.ans) {
+                    sciScore += 10;
+                    document.getElementById('sciScoreRow').textContent = 'Очки: ' + sciScore;
+                    fb.innerHTML = '<span style="color:var(--emerald);font-weight:700;">✓ Верно! ' + t.ans + '</span>';
+                    setTimeout(nextSciTask, 750);
+                } else {
+                    fb.innerHTML = '<span style="color:#f87171;font-weight:700;">✕ Неверно, попробуй другой вариант!</span>';
+                }
+            };
+        });
+    }
+    nextSciTask();
+})();
+</script>
+<script>
+(function() {
+    const gamesSec = document.getElementById('vMiniGames');
+    if (!gamesSec) return;
+
+    const tabsBar = gamesSec.querySelector('.mg-tab') ? gamesSec.querySelector('.mg-tab').parentElement : null;
+    if (!tabsBar) return;
+
+    // 1. Добавляем кнопку 11-й игры про автора в панель вкладок
+    const tabAuth = document.createElement('button');
+    tabAuth.className = 'mg-tab';
+    tabAuth.setAttribute('data-mg', 'author');
+    tabAuth.style.fontSize = '12px';
+    tabAuth.textContent = '😎 Игра про автора (Neo-DBF)';
+    tabsBar.appendChild(tabAuth);
+
+    // 2. Создаем панель игры про автора
+    const authPanel = document.createElement('div');
+    authPanel.id = 'mg_author';
+    authPanel.className = 'card mg-panel hidden';
+    authPanel.style.textAlign = 'left';
+    authPanel.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
+            '<h4 style="color:var(--cyan);margin:0;">😎 Симулятор создателя: Легенда о Neo-DBF</h4>' +
+            '<span id="authGameScore" style="font-size:12px;color:#facc15;font-weight:800;">Уровень: Джуниор • 0 XP</span>' +
+        '</div>' +
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Пройдите шуточный тест о создателе этой платформы и соберите 100% уважения разработчика:</p>' +
+        '<div id="authQuizBox" style="background:var(--inner);border:1px solid var(--cyan);padding:14px;border-radius:12px;margin-bottom:10px;">' +
+            '<div id="authQText" style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:10px;"></div>' +
+            '<div id="authQOpts" style="display:flex;flex-direction:column;gap:6px;"></div>' +
+        '</div>' +
+        '<div id="authQFeedback" style="font-size:13px;min-height:22px;margin-bottom:10px;"></div>' +
+        '<div style="background:var(--inner);border:1px dashed var(--emerald);padding:10px 12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+            '<span style="font-size:12px;color:var(--muted);">Режим вечера перед экзаменом:</span>' +
+            '<button id="deployFeatureBtn" class="primary" style="font-size:12px;">🚀 Нажать Commit changes (+1 фича)</button>' +
+        '</div>';
+
+    gamesSec.appendChild(authPanel);
+
+    // Обновляем переключение всех 11 вкладок Игрового клуба
+    gamesSec.querySelectorAll('.mg-tab').forEach(function(btn) {
+        btn.onclick = function() {
+            gamesSec.querySelectorAll('.mg-tab').forEach(function(b) { b.classList.remove('active'); });
+            gamesSec.querySelectorAll('.mg-panel').forEach(function(p) { p.classList.add('hidden'); });
+            btn.classList.add('active');
+            const target = document.getElementById('mg_' + btn.getAttribute('data-mg'));
+            if (target) target.classList.remove('hidden');
+        };
+    });
+
+    const AUTHOR_QUIZ = Array.of(
+        {
+            q: '1. Кто создал эту платформу для всех выпускников России?',
+            opts: Array.of('Борисов Данил (11 класс, ник Neo-DBF)', 'Тайный отдел ФИПИ в 3 часа ночи', 'Искусственный интеллект сбежавший из КЕГЭ'),
+            ok: 0,
+            win: 'Точно! Автор проекта — Борисов Данил Дмитриевич (Neo-DBF).'
+        },
+        {
+            q: '2. В каком часовом поясе находится штаб-квартира разработчика?',
+            opts: Array.of('Калининград (UTC+2)', 'Удмуртская Республика / Сарапул (UTC+4)', 'Камчатка (UTC+12)'),
+            ok: 1,
+            win: 'Верно! Удмуртия (UTC+4) — сердце разработки этого сайта!'
+        },
+        {
+            q: '3. Что делает настоящий программист Neo-DBF за 12 часов до Итогового сочинения?',
+            opts: Array.of('Зубрит словарь ударений наизусть', 'Добавляет 100 книг, карту РФ, Таро, релакс-плеер и 11 мини-игр на свой сайт!', 'Спит с 18:00 вечера'),
+            ok: 1,
+            win: 'Абсолютная правда! Сделать супер-платформу накануне экзамена — классика!'
+        },
+        {
+            q: '4. Какой главный секрет успеха перед экзаменом автор оставил в разделе «Письмо от автора»?',
+            opts: Array.of('Выпить 5 кружек кофе и не спать', 'Сохранять спокойствие нирваны, верить в себя и вовремя лечь спать!', 'Надеяться только на Шар судьбы'),
+            ok: 1,
+            win: 'Именно так! Спокойствие нирваны + свежая голова = гарантированный зачет!'
+        },
+        {
+            q: '5. Что ждет всех выпускников, которые готовятся на этом сайте?',
+            opts: Array.of('Зачет по Итоговому сочинению и высокие баллы на ЕГЭ!', 'Пересдача в августе', 'Бесконечный цикл в Python'),
+            ok: 0,
+            win: '100% попадание! Итоговое сочинение и ЕГЭ сдадут все, и сдадут хорошо!'
+        }
+    );
+
+    let qIdx = 0;
+    let xp = 0;
+    let commits = 0;
+
+    function updateXpBadge() {
+        let rank = 'Джуниор';
+        if (xp >= 150) rank = 'Легенда Neo-DBF 👑';
+        else if (xp >= 80) rank = 'Сеньор-разработчик 🔥';
+        else if (xp >= 40) rank = 'Мидл-кодер 💻';
+        document.getElementById('authGameScore').textContent = 'Ранг: ' + rank + ' • ' + xp + ' XP';
+    }
+
+    function renderAuthorQ() {
+        const qBox = document.getElementById('authQText');
+        const oBox = document.getElementById('authQOpts');
+        const fb = document.getElementById('authQFeedback');
+
+        if (qIdx >= AUTHOR_QUIZ.length) {
+            qBox.textContent = '🎉 Поздравляем! Вы прошли путь создателя Neo-DBF на 100%!';
+            oBox.innerHTML = '<button id="restartAuthQuiz" class="primary">🔄 Пройти легенду заново</button>';
+            fb.innerHTML = '<span style="color:var(--emerald);font-weight:700;">Теперь автор официально разрешает закрыть вкладку и пойти выспаться перед экзаменом!</span>';
+            document.getElementById('restartAuthQuiz').onclick = function() {
+                qIdx = 0;
+                fb.textContent = '';
+                renderAuthorQ();
+            };
+            return;
+        }
+
+        const item = AUTHOR_QUIZ.at(qIdx);
+        qBox.textContent = item.q;
+        oBox.innerHTML = '';
+
+        item.opts.forEach(function(optText, idx) {
+            const b = document.createElement('button');
+            b.style.cssText = 'text-align:left;padding:9px 12px;font-size:13px;';
+            b.textContent = optText;
+            b.onclick = function() {
+                if (idx === item.ok) {
+                    xp += 30;
+                    updateXpBadge();
+                    fb.innerHTML = '<span style="color:var(--emerald);font-weight:700;">✅ ' + item.win + '</span>';
+                    qIdx++;
+                    setTimeout(renderAuthorQ, 1100);
+                } else {
+                    fb.innerHTML = '<span style="color:#f87171;font-weight:700;">❌ Не угадал! Попробуй еще раз.</span>';
+                }
+            };
+            oBox.appendChild(b);
+        });
+    }
+
+    document.getElementById('deployFeatureBtn').onclick = function() {
+        commits++;
+        xp += 10;
+        updateXpBadge();
+        const fb = document.getElementById('authQFeedback');
+        fb.innerHTML = '<span style="color:var(--cyan);font-weight:700;">🚀 Commit #' + commits + ' успешно задеплоен на GitHub Pages! (+10 XP)</span>';
+    };
+
+    renderAuthorQ();
+})();
+</script>
+    <script>
+(function() {
+    window.EGE_BASE_MIN_DB = {
+        rus: {
+            title: '✒️ Русский язык (Базовый минимум)',
+            must: Array.of(
+                'Орфоэпический словник ФИПИ (№4) и словарь паронимов (№5) — учатся строго по официальным спискам.',
+                'Правописание Н/НН в причастиях и отглагольных прилагательных (№15), корни с чередованием (№9) и приставки ПРЕ-/ПРИ- (№10).',
+                'Пунктуация в ССП, СПП и БСП (№16–21), обособление причастных и деепричастных оборотов (№17).',
+                'Структура сочинения ЕГЭ (№27): формулировка проблемы, комментарий с 2 примерами и связью, позиция автора и своя позиция.'
+            ),
+            traps: 'В №27 не путать проблему с темой, не пересказывать текст вместо анализа и следить за речью (К7–К10).',
+            allowed: 'Справочных материалов нет — разрешены только черная гелевая ручка и паспорт.'
+        },
+        math: {
+            title: '📐 Математика: Профиль и База',
+            must: Array.of(
+                'Тригонометрия: формулы приведения, двойного угла, основное тождество и отбор корней на окружности (№13).',
+                'Логарифмы, показательные уравнения и метод рационализации для неравенств (№15).',
+                'Производная и первообразная: геометрический и физический смысл, поиск экстремумов на отрезке (№8, №12).',
+                'Экономическая задача (№16): формулы аннуитетных и дифференцированных платежей.'
+            ),
+            traps: 'Потеря ОДЗ в логарифмах и корнях (№13, №15), деление на выражение с переменной без проверки на ноль.',
+            allowed: 'В КИМе выдается справочный лист. Разрешена линейка без справочной информации.'
+        },
+        inf: {
+            title: '🐍 Информатика (КЕГЭ)',
+            must: Array.of(
+                'Системы счисления (№14), алгебра логики и таблицы истинности (№2, №15).',
+                'Рекурсия и динамическое программирование (№16, №23), теория игр (№19–21).',
+                'Обработка строк и символьных последовательностей (№12, №24), маски чисел и делители (№25).',
+                'Базовые алгоритмы Python: списочные включения, множества (set), словари, itertools и чтение файлов.'
+            ),
+            traps: 'Переполнение глубины рекурсии в Python (нужен sys.setrecursionlimit) и путаница в индексах.',
+            allowed: 'На ПК доступны Python, Excel / Calc, текстовые редакторы и калькулятор.'
+        },
+        soc: {
+            title: '⚖️ Обществознание',
+            must: Array.of(
+                'Конституция РФ: основы строя, права граждан, полномочия Президента, Госдумы, Совфеда и Правительства (№12, №13, №23).',
+                '5 блоков: Человек и общество, Экономика, Социальная сфера, Политика и Право.',
+                'Признаки понятий (№18) и правила сложного плана (№24: минимум 3 пункта, 2 детализированы в подпунктах).'
+            ),
+            traps: 'Подмена теоретических аргументов бытовыми примерами в №20 и путаница в полномочиях органов власти.',
+            allowed: 'Дополнительные материалы не разрешены.'
+        },
+        phys: {
+            title: '⚡ Физика',
+            must: Array.of(
+                'Механика: законы Ньютона, сохранения импульса и энергии, кинематика движения по окружности и под углом.',
+                'МКТ и термодинамика: уравнение Менделеева-Клапейрона, первый закон термодинамики и КПД цикла Карно.',
+                'Электродинамика и оптика: закон Ома для полной цепи, сила Лоренца и Ампера, индукция и формула линзы.',
+                'Квантовая физика: уравнение Эйнштейна для фотоэффекта и закон радиоактивного распада.'
+            ),
+            traps: 'Забытый перевод единиц в систему СИ и отсутствие обоснования законов в задаче №26.',
+            allowed: 'Справочные данные в КИМе, непрограммируемый инженерный калькулятор и линейка.'
+        },
+        hist: {
+            title: '🏛 История',
+            must: Array.of(
+                'Хронология ключевых событий истории России с IX по XXI век и синхронизация со всеобщей историей (№1, №2).',
+                'Историческая география: умение читать карты военных походов, восстаний и границ (№9–12).',
+                'Культура России: архитектура, иконопись, живопись, литература и их авторы (№15, №16).',
+                'Причинно-следственные связи (№18) и работа с историческими терминами (№19).'
+            ),
+            traps: 'Ошибки в определении века по году (1812 год — XIX век) и неточный факт в №19.',
+            allowed: 'Дополнительные материалы не разрешены.'
+        }
+    };
+})();
+</script>
+<script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    const db = window.EGE_BASE_MIN_DB;
+    if (!wrap || !db) return;
+
+    Object.assign(db, {
+        bio: {
+            title: '🧬 Биология',
+            must: Array.of(
+                'Цитология и метаболизм: строение клетки, митоз и мейоз (наборы хромосом и ДНК!), фотосинтез и обмен.',
+                'Генетика (№28): задачи на сцепленное наследование, кроссинговер и наследование, сцепленное с полом.',
+                'Анатомия человека, Ботаника и Зоология (циклы развития растений и паразитов).',
+                'Экспериментальная методология (№22–23): нулевая гипотеза, отрицательный контроль и переменные.'
+            ),
+            traps: 'Неполные ответы во 2-й части — нужно прописывать каждый шаг причинно-следственной связи.',
+            allowed: 'Калькулятор ЗАПРЕЩЕН — все расчеты выполняются вручную.'
+        },
+        chem: {
+            title: '⚗️ Химия',
+            must: Array.of(
+                'Общая химия: электронные конфигурации, типы связей, гидролиз солей и электролиз.',
+                'Неорганика: свойства оксидов, кислот, оснований и амфотерных соединений, качественные реакции.',
+                'Органика: классы углеводородов и кислородсодержащих веществ, цепочки превращений (№32).',
+                'ОВР (№29) и расчетные задачи на растворы, смеси и атомистику (№33, №34).'
+            ),
+            traps: 'Неуравненные коэффициенты в ОВР и путаница между массовой долей и молярностью.',
+            allowed: 'Таблица Менделеева, Таблица растворимости, Ряд активности металлов и непрограммируемый калькулятор.'
+        },
+        lit: {
+            title: '📚 Литература',
+            must: Array.of(
+                'Кодификатор: сюжет, образы, детали и герои текстов от «Слова о полку Игореве» до прозы XX века.',
+                'Теория литературы: тропы (метафора, эпитет, гипербола), стихотворные размеры и роды/жанры.',
+                'Сопоставительный анализ (№5, №10) и большое сочинение на литературную тему (№11: от 200 слов).'
+            ),
+            traps: 'Подмена анализа пересказом и искажение имен персонажей или авторской позиции.',
+            allowed: 'Орфографический словарь (выдается организаторами в аудитории).'
+        },
+        geo: {
+            title: '🌍 География',
+            must: Array.of(
+                'Географические координаты, определение азимута и построение профиля рельефа местности (№22).',
+                'Часовые пояса России, климатограммы и природные зоны.',
+                'Население мира и РФ: воспроизводство, урбанизация и хозяйство регионов России.'
+            ),
+            traps: 'Неправильный масштаб профиля рельефа и ошибки в знаках при расчете поясного времени.',
+            allowed: 'Карты РФ и мира (в КИМе), линейка, транспортир и непрограммируемый калькулятор.'
+        },
+        eng: {
+            title: '🇬🇧 Иностранный язык (Английский)',
+            must: Array.of(
+                'Грамматика и словообразование (№19–29): времена, пассивный залог, Conditionals, суффиксы/префиксы.',
+                'Письмо другу (№37: 100–140 слов) и Эссе-проект по таблице/диаграмме (№38: 200–250 слов, 5 абзацев).',
+                'Устная часть: чтение вслух, 4 вопроса, интервью и голосовое сообщение другу по проекту (Task 4).'
+            ),
+            traps: 'Выход за лимит слов в письме/эссе и забытые ссылки на иллюстрации в Task 4.',
+            allowed: 'Никакие словари и справочники не разрешены.'
+        }
+    });
+
+    const mkSec = document.createElement('div');
+    mkSec.id = 'vEgeBaseMin';
+    mkSec.className = 'view hidden';
+    mkSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">📌 Базовый минимум ЕГЭ</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Выберите предмет, чтобы увидеть базовые темы ФИПИ, ловушки и разрешенные материалы:</p>' +
+            '<div id="bmSubjTabs" style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button class="bm-btn active" data-bm="rus" style="font-size:12px;">✒️ Русский</button>' +
+                '<button class="bm-btn" data-bm="math" style="font-size:12px;">📐 Математика</button>' +
+                '<button class="bm-btn" data-bm="inf" style="font-size:12px;">🐍 Информатика</button>' +
+                '<button class="bm-btn" data-bm="soc" style="font-size:12px;">⚖️ Обществознание</button>' +
+                '<button class="bm-btn" data-bm="phys" style="font-size:12px;">⚡ Физика</button>' +
+                '<button class="bm-btn" data-bm="hist" style="font-size:12px;">🏛 История</button>' +
+                '<button class="bm-btn" data-bm="bio" style="font-size:12px;">🧬 Биология</button>' +
+                '<button class="bm-btn" data-bm="chem" style="font-size:12px;">⚗️ Химия</button>' +
+                '<button class="bm-btn" data-bm="lit" style="font-size:12px;">📚 Литература</button>' +
+                '<button class="bm-btn" data-bm="geo" style="font-size:12px;">🌍 География</button>' +
+                '<button class="bm-btn" data-bm="eng" style="font-size:12px;">🇬🇧 Иностранный</button>' +
+            '</div>' +
+        '</div>' +
+        '<div id="bmDetailCard" class="card" style="text-align:left;"></div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(mkSec, footerEl);
+})();
+</script>
+<script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    window.EGE_LUX_MAX_DB = {
+        rus: {
+            title: '✒️ Русский язык (Роскошный максимум • 95–100 б.)',
+            lux: Array.of(
+                'Задание №21 (Пунктуационный анализ): безошибочно различать все случаи постановки тире, двоеточия и запятой в сложных конструкциях.',
+                'Задание №26 (Средства выразительности): уверенно отличать парцелляцию, градацию, анафору, оксюморон, литоту и синекдоху.',
+                'Идеальное сочинение (№27 на максимум): глубокий анализ смысловой связи между примерами (причинно-следственная, противопоставление, детализация) и 0 речевых/грамматических ошибок.'
+            ),
+            bonus: 'Секрет сотки: выписывать на черновик все сомнительные слова из своего сочинения и подбирать к ним синонимы без риска ошибки.'
+        },
+        math: {
+            title: '📐 Профильная математика (Роскошный максимум • 90–100 б.)',
+            lux: Array.of(
+                'Задача с параметром (№18): владение как аналитическим методом (симметрия, четность, монотонность), так и графическим (метод областей и координатная плоскость xOa).',
+                'Теория чисел (№19, пункты б и в): метод «оценка + пример», делимость, остатки и работа с последовательностями.',
+                'Сложная планиметрия (№17) и стереометрия (№14): умение доказывать геометрические факты через дополнительные построения и метод координат.'
+            ),
+            bonus: 'Секрет сотки: даже если пункт «в» в №19 кажется сложным, всегда решай пункт «а» (подбор примера) — это +1 первичный балл за 3 минуты.'
+        },
+        inf: {
+            title: '🐍 Информатика КЕГЭ (Роскошный максимум • 95–100 б.)',
+            lux: Array.of(
+                'Задание №27 (Файлы А и Б): написание эффективного однопроходного алгоритма со сложностью O(N) с помощью префиксных сумм, остатков или метода двух указателей.',
+                'Сложная теория игр (№19–21): программный перебор через рекурсивную функцию с мемоизацией (@lru_cache) для нестандартных условий победы.',
+                'Задание №26: сортировка событий, работа с очередями и жадные алгоритмы для распределения ресурсов.'
+            ),
+            bonus: 'Секрет сотки: всегда сверять ответ на файле А перебором «в лоб» и эффективным алгоритмом — если ответы совпали, файл Б тоже решится верно.'
+        },
+        soc: {
+            title: '⚖️ Обществознание (Роскошный максимум • 90–100 б.)',
+            lux: Array.of(
+                'Связка №24 + №25 (на 10/10 первичных баллов): попадание во все обязательные пункты ключей ФИПИ в плане и развернутое теоретическое обоснование с опорой на законы РФ.',
+                'Задача №22: одновременное решение кейса по 4 разным отраслям (например, семейное + трудовое + процессуальное право).',
+                'Задания №19 и №20: четкое разграничение конкретных примеров (моделирование ситуаций с деталями) и теоретических суждений без «воды».'
+            ),
+            bonus: 'Секрет сотки: в плане №24 писать 4–5 детализированных пунктов вместо минимальных трех, чтобы гарантированно попасть в ключи эксперта.'
+        },
+        phys: {
+            title: '⚡ Физика (Роскошный максимум • 92–100 б.)',
+            lux: Array.of(
+                'Задача №26 (Механика с обоснованием): полное доказательство применимости законов сохранения импульса/энергии (инерциальная система отсчета, модель материальной точки, внешние силы).',
+                'Комбинированные задачи (№24, №25): стык термодинамики с механикой или электродинамики с оптикой.',
+                'Качественная задача (№21): развернутое объяснение физического явления со ссылками на все формулы и законы.'
+            ),
+            bonus: 'Секрет сотки: всегда проверять размерность итоговой буквенной формулы перед подстановкой чисел.'
+        },
+        hist: {
+            title: '🏛 История (Роскошный максимум • 93–100 б.)',
+            lux: Array.of(
+                'Задание №21 (Всеобщая + Отечественная история): глубокое знание параллельных процессов в Европе/мире и умение формулировать полноценные исторические аргументы.',
+                'Анализ источника (№13–14) и атрибуция: определение автора, эпохи и скрытых последствий событий по косвенным деталям текста.',
+                'Причинно-следственные связи (№18): выстраивание точной цепочки без логических скачков.'
+            ),
+            bonus: 'Секрет сотки: в №21 писать по 2 аргумента для России и для зарубежной истории на случай, если один не зачтут.'
+        },
+        bio: {
+            title: '🧬 Биология (Роскошный максимум • 90–100 б.)',
+            lux: Array.of(
+                'Эвристические задачи (№25–26): нестандартные вопросы по эволюции, физиологии и экологии, требующие попадания в 5–6 элементов ключа ФИПИ.',
+                'Биосинтез белка (№27): задачи на палиндромы, открытые рамки считывания и антипараллельность цепей (5-штрих и 3-штрих концы).',
+                'Генетика (№28): сцепленное наследование с кроссинговером, летальные гены и псевдоаутосомное наследование.'
+            ),
+            bonus: 'Секрет сотки: писать в бланке максимально подробную логику («веер» биологических фактов по теме вопроса), но без фактических ошибок.'
+        },
+        chem: {
+            title: '⚗️ Химия (Роскошный максимум • 95–100 б.)',
+            lux: Array.of(
+                'Задача №34 (Высший пилотаж): комбинированные расчеты на атомистику, растворимость, пластинки, электролиз и кристаллогидраты через систему уравнений.',
+                'Установление формулы органического вещества (№33): определение структуры изомера по химическим свойствам и написание уравнения реакции.',
+                'Сложные ОВР (№29) с участием органических веществ, пероксидов и кислых солей.'
+            ),
+            bonus: 'Секрет сотки: в №34 обязательно проверять, какая соль осталась в растворе после окончания всех реакций.'
+        },
+        lit: {
+            title: '📚 Литература (Роскошный максимум • 94–100 б.)',
+            lux: Array.of(
+                'Сопоставительный анализ (№5 и №10): глубокое сравнение двух произведений не на уровне сюжета, а на уровне мотивов, образов и авторской идеи.',
+                'Большое сочинение (№11): органичное включение теоретико-литературных понятий (хронотоп, психологизм, антитеза, ремарка) в анализ текста.',
+                'Точное цитирование лирики и прозы без искажения смысла.'
+            ),
+            bonus: 'Секрет сотки: перепроверять орфографию по словарю в аудитории (на литературе это официально разрешено!).'
+        },
+        geo: {
+            title: '🌍 География (Роскошный максимум • 92–100 б.)',
+            lux: Array.of(
+                'Сложные аналитические задачи (№28–29): объяснение влияния течений, рельефа и циркуляции атмосферы на климат и хозяйство.',
+                'Построение профиля рельефа (№22) с точностью до миллиметра и учетом всех перегибов склона.',
+                'Расчеты ресурсообеспеченности, миграционного прироста и индекса человеческого развития.'
+            ),
+            bonus: 'Секрет сотки: выжимать максимум информации из двух справочных карт в КИМе.'
+        },
+        eng: {
+            title: '🇬🇧 Иностранный язык (Роскошный максимум • 94–100 б.)',
+            lux: Array.of(
+                'Эссе-проект (№38 на 14/14 баллов): точное описание статистики, логичное сравнение данных, выявление неочевидной проблемы и аргументированное решение.',
+                'Лексика уровня C1 (№30–36): тонкие различия синонимов, фразовые глаголы и устойчивые предлоги.',
+                'Устная часть (Task 4): свободный монолог на 3 минуты без пауз с обоснованием выбора двух фотографий для проекта.'
+            ),
+            bonus: 'Секрет сотки: строго считать каждое слово в №37 и №38 (включая артикли и предлоги) по правилам ФИПИ.'
+        }
+    };
+
+    const luxSec = document.createElement('div');
+    luxSec.id = 'vEgeLuxMax';
+    luxSec.className = 'view hidden';
+    luxSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;border-color:#facc15;">' +
+            '<h3 style="color:#facc15;margin-bottom:6px;">💎 Роскошный максимум ЕГЭ (На 90–100 баллов)</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Выберите предмет, чтобы увидеть самые дорогие задания 2-й части и секреты подготовки на сотку:</p>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button class="lx-btn active" data-lx="rus" style="font-size:12px;">✒️ Русский</button>' +
+                '<button class="lx-btn" data-lx="math" style="font-size:12px;">📐 Математика</button>' +
+                '<button class="lx-btn" data-lx="inf" style="font-size:12px;">🐍 Информатика</button>' +
+                '<button class="lx-btn" data-lx="soc" style="font-size:12px;">⚖️ Обществознание</button>' +
+                '<button class="lx-btn" data-lx="phys" style="font-size:12px;">⚡ Физика</button>' +
+                '<button class="lx-btn" data-lx="hist" style="font-size:12px;">🏛 История</button>' +
+                '<button class="lx-btn" data-lx="bio" style="font-size:12px;">🧬 Биология</button>' +
+                '<button class="lx-btn" data-lx="chem" style="font-size:12px;">⚗️ Химия</button>' +
+                '<button class="lx-btn" data-lx="lit" style="font-size:12px;">📚 Литература</button>' +
+                '<button class="lx-btn" data-lx="geo" style="font-size:12px;">🌍 География</button>' +
+                '<button class="lx-btn" data-lx="eng" style="font-size:12px;">🇬🇧 Иностранный</button>' +
+            '</div>' +
+        '</div>' +
+        '<div id="lxDetailCard" class="card" style="text-align:left;border-color:#facc15;"></div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(luxSec, footerEl);
+})();
+</script>
+<script>
+(function() {
+    const luxSec = document.getElementById('vEgeLuxMax');
+    const db = window.EGE_LUX_MAX_DB;
+    if (!luxSec || !db) return;
+
+    function renderLuxMax(key) {
+        const item = Reflect.get(db, key) || db.rus;
+        const box = document.getElementById('lxDetailCard');
+        box.innerHTML =
+            '<h4 style="color:#facc15;font-size:16px;margin-bottom:10px;">' + item.title + '</h4>' +
+            '<div style="font-size:13px;font-weight:700;color:var(--cyan);margin-bottom:6px;">🚀 Что решает судьбу 90–100 баллов:</div>' +
+            '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">' +
+                item.lux.map(function(point) {
+                    return '<div style="background:var(--inner);border-left:3px solid #facc15;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;">• ' + point + '</div>';
+                }).join('') +
+            '</div>' +
+            '<div style="background:rgba(52,211,153,0.12);border:1px solid var(--emerald);padding:10px 12px;border-radius:10px;font-size:12.5px;color:var(--emerald);">' +
+                '<strong>🏆 ' + item.bonus + '</strong>' +
+            '</div>';
+    }
+
+    luxSec.querySelectorAll('.lx-btn').forEach(function(btn) {
+        btn.onclick = function() {
+            luxSec.querySelectorAll('.lx-btn').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            renderLuxMax(btn.getAttribute('data-lx'));
+        };
+    });
+
+    renderLuxMax('rus');
+
+    // Добавляем пункт «💎 Роскошный максимум ЕГЭ» в полочку «🎓 ЕГЭ 2027» меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                const navBox = document.querySelector('#cleanShelvesModal > div');
+                if (!navBox || navBox.querySelector('[data-lx-nav="1"]')) return;
+                const shelves = navBox.querySelectorAll('div > div:nth-child(2)');
+                const egeShelfBody = shelves.length > 1 ? shelves.item(1) : null;
+                if (egeShelfBody) {
+                    const b = document.createElement('button');
+                    b.setAttribute('data-lx-nav', '1');
+                    b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);color:#facc15;';
+                    b.textContent = '💎 Роскошный максимум ЕГЭ';
+                    b.onclick = function() {
+                        const modal = document.getElementById('cleanShelvesModal');
+                        if (modal) modal.classList.add('hidden');
+                        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+                        const vEge = document.getElementById('vEge');
+                        if (vEge) vEge.classList.add('hidden');
+                        luxSec.classList.remove('hidden');
+                    };
+                    egeShelfBody.appendChild(b);
+                }
+            }, 40);
+        });
+    }
+})();
+</script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    const appSec = document.createElement('div');
+    appSec.id = 'vEgeAppeal';
+    appSec.className = 'view hidden';
+    appSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">⚖️ Навигатор апелляций и пересдач ЕГЭ</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Четкий алгоритм действий после публикации официальных результатов ЕГЭ на CheckEGE:</p>' +
+
+            '<div style="background:var(--inner);border:1px solid var(--cyan);padding:12px 14px;border-radius:12px;margin-bottom:10px;">' +
+                '<h4 style="color:var(--cyan);font-size:15px;margin-bottom:6px;">1. Апелляция о несогласии с выставленными баллами</h4>' +
+                '<div style="font-size:13px;line-height:1.5;color:var(--text);">' +
+                    '• <strong>Срок подачи:</strong> строго в течение <strong>2 рабочих дней</strong> после официального дня объявления результатов (подается онлайн через Госуслуги или в своей школе).<br>' +
+                    '• <strong>Что проверяют:</strong> только задания <strong>2-й части (с развернутым ответом)</strong>. Компьютерную проверку 1-й части оспорить нельзя (если только бланк не распознался криво из-за плохой ручки — это техническая апелляция).<br>' +
+                    '• <strong>Главный риск:</strong> конфликтная комиссия перепроверяет <u>всю</u> вторую часть целиком — баллы могут как повысить, так и <strong>понизить</strong>, если найдут пропущенную ошибку!' +
+                '</div>' +
+            '</div>' +
+
+            '<div style="background:var(--inner);border:1px solid var(--emerald);padding:12px 14px;border-radius:12px;margin-bottom:10px;">' +
+                '<h4 style="color:var(--emerald);font-size:15px;margin-bottom:6px;">2. Пересдача одного предмета ЕГЭ («Президентский день»)</h4>' +
+                '<div style="font-size:13px;line-height:1.5;color:var(--text);">' +
+                    '• <strong>Кто имеет право:</strong> любой выпускник текущего года может пересдать <strong>один предмет ЕГЭ по выбору</strong> в специальные резервные дни в начале июля (до завершения приема документов в вузы).<br>' +
+                    '• <strong>Важное правило:</strong> предыдущий результат по этому предмету <strong>аннулируется навсегда</strong> — в зачет идет только балл пересдачи, даже если он окажется ниже первого!' +
+                '</div>' +
+            '</div>' +
+
+            '<div style="background:rgba(250,204,21,0.08);border:1px solid #facc15;padding:10px 12px;border-radius:10px;font-size:12.5px;color:#facc15;">' +
+                '<strong>💡 Совет перед подачей апелляции:</strong> сначала скачайте сканы бланков на CheckEGE и покажите их школьному учителю или репетитору. Идите на апелляцию только если уверены, что ваше решение полностью попадает в критерии ФИПИ.' +
+            '</div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(appSec, footerEl);
+})();
+</script>
+<script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    const pomSec = document.createElement('div');
+    pomSec.id = 'vPomodoroTracker';
+    pomSec.className = 'view hidden';
+    pomSec.innerHTML =
+        '<div class="card" style="text-align:center;margin-bottom:14px;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:4px;">🍅 Таймер фокусировки Помодоро</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Режим продуктивной подготовки без выгорания: 25 минут решаем варианты — 5 минут отдыхаем:</p>' +
+            '<div id="pomDisplay" style="font-size:44px;font-weight:800;font-family:monospace;color:var(--emerald);margin:8px 0;">25:00</div>' +
+            '<div id="pomModeLbl" style="font-size:12px;color:var(--cyan);margin-bottom:12px;">Режим: Глубокая фокусировка (25 мин)</div>' +
+            '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
+                '<button id="pomStartBtn" class="primary">▶ Старт</button>' +
+                '<button id="pomPauseBtn">⏸ Пауза</button>' +
+                '<button id="pomWorkPreset">25 мин учебы</button>' +
+                '<button id="pomBreakPreset">5 мин отдыха</button>' +
+            '</div>' +
+        '</div>' +
+
+        '<div class="card" style="text-align:left;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+                '<h3 style="color:var(--cyan);">📈 Журнал моих пробников</h3>' +
+                '<span id="mockAvgBadge" style="font-size:12px;color:var(--emerald);font-weight:700;">Средний балл: —</span>' +
+            '</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+                '<input id="mockSubjInp" placeholder="Предмет (напр. Информатика)" style="flex:1;min-width:150px;">' +
+                '<input id="mockScoreInp" type="number" min="0" max="100" placeholder="Балл (0–100)" style="width:120px;">' +
+                '<button id="addMockBtn" class="primary">+ Записать</button>' +
+            '</div>' +
+            '<div id="mockHistoryList" style="display:flex;flex-direction:column;gap:6px;"></div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(pomSec, footerEl);
+
+    // Логика Помодоро
+    let pomLeft = 25 * 60;
+    let pomTimer = null;
+
+    function updPom() {
+        const m = String(Math.floor(pomLeft / 60)).padStart(2, '0');
+        const s = String(pomLeft % 60).padStart(2, '0');
+        document.getElementById('pomDisplay').textContent = m + ':' + s;
+    }
+
+    document.getElementById('pomStartBtn').onclick = function() {
+        if (pomTimer) return;
+        pomTimer = setInterval(function() {
+            if (pomLeft > 0) {
+                pomLeft--;
+                updPom();
+            } else {
+                clearInterval(pomTimer);
+                pomTimer = null;
+                alert('Время вышло! Отличная работа — сделайте перерыв или начните новый цикл.');
+            }
+        }, 1000);
+    };
+
+    document.getElementById('pomPauseBtn').onclick = function() {
+        if (pomTimer) { clearInterval(pomTimer); pomTimer = null; }
+    };
+
+    document.getElementById('pomWorkPreset').onclick = function() {
+        if (pomTimer) { clearInterval(pomTimer); pomTimer = null; }
+        pomLeft = 25 * 60;
+        document.getElementById('pomModeLbl').textContent = 'Режим: Глубокая фокусировка (25 мин)';
+        document.getElementById('pomDisplay').style.color = 'var(--emerald)';
+        updPom();
+    };
+
+    document.getElementById('pomBreakPreset').onclick = function() {
+        if (pomTimer) { clearInterval(pomTimer); pomTimer = null; }
+        pomLeft = 5 * 60;
+        document.getElementById('pomModeLbl').textContent = 'Режим: Отдых и перезагрузка (5 мин)';
+        document.getElementById('pomDisplay').style.color = 'var(--cyan)';
+        updPom();
+    };
+
+    // Логика Журнала пробников
+    function renderMocks() {
+        const arr = JSON.parse(localStorage.getItem('rf_mock_exams') || '[]');
+        const box = document.getElementById('mockHistoryList');
+        const avgEl = document.getElementById('mockAvgBadge');
+
+        if (!arr.length) {
+            avgEl.textContent = 'Средний балл: —';
+            box.innerHTML = '<div style="font-size:12px;color:var(--muted);">Пока нет записанных пробников. Добавьте свой первый результат!</div>';
+            return;
+        }
+
+        const sum = arr.reduce(function(acc, x) { return acc + Number(x.score || 0); }, 0);
+        avgEl.textContent = 'Средний балл: ' + (sum / arr.length).toFixed(1) + ' (' + arr.length + ' шт.)';
+
+        box.innerHTML = arr.map(function(m, i) {
+            const col = m.score >= 80 ? 'var(--emerald)' : (m.score >= 60 ? 'var(--cyan)' : '#facc15');
+            return '<div style="display:flex;justify-content:space-between;align-items:center;background:var(--inner);padding:8px 12px;border-radius:10px;font-size:13px;">' +
+                '<div><strong>' + m.subj + '</strong> <span style="font-size:11px;color:var(--muted);">(' + m.date + ')</span></div>' +
+                '<div style="display:flex;align-items:center;gap:10px;">' +
+                    '<strong style="color:' + col + ';">' + m.score + ' б.</strong>' +
+                    '<button data-del-mock="' + i + '" style="padding:2px 6px;font-size:11px;border:none;background:none;color:#f87171;">✕</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        box.querySelectorAll('button').forEach(function(b) {
+            b.onclick = function() {
+                const list = JSON.parse(localStorage.getItem('rf_mock_exams') || '[]');
+                list.splice(Number(b.getAttribute('data-del-mock')), 1);
+                localStorage.setItem('rf_mock_exams', JSON.stringify(list));
+                renderMocks();
+            };
+        });
+    }
+
+    document.getElementById('addMockBtn').onclick = function() {
+        const subj = document.getElementById('mockSubjInp').value.trim();
+        const score = Number(document.getElementById('mockScoreInp').value);
+        if (!subj || isNaN(score) || score < 0 || score > 100) return alert('Укажите предмет и балл от 0 до 100!');
+        const list = JSON.parse(localStorage.getItem('rf_mock_exams') || '[]');
+        list.unshift({ subj: subj, score: score, date: new Date().toLocaleDateString('ru-RU') });
+        localStorage.setItem('rf_mock_exams', JSON.stringify(list));
+        document.getElementById('mockScoreInp').value = '';
+        renderMocks();
+    };
+
+    renderMocks();
+})();
+</script>
+<script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    const ogeSec = document.createElement('div');
+    ogeSec.id = 'vOgeMode';
+    ogeSec.className = 'view hidden';
+    ogeSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">🎒 Режим 9 класса: Итоговое собеседование и ОГЭ 2027</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Специальный раздел для девятиклассников: ключевые даты допуска и экзаменов за 9 класс:</p>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px;">' +
+                '<div style="background:var(--inner);border:1px solid var(--emerald);padding:12px;border-radius:12px;">' +
+                    '<div style="font-size:12px;color:var(--emerald);font-weight:700;">🗣️ Итоговое собеседование</div>' +
+                    '<div style="font-size:16px;font-weight:800;margin:4px 0;">10 февраля 2027 • 09:00</div>' +
+                    '<div style="font-size:12px;color:var(--muted);">Допуск к ОГЭ: чтение текста, пересказ, монолог и диалог (нужно 10+ из 20 баллов).</div>' +
+                '</div>' +
+                '<div style="background:var(--inner);border:1px solid var(--cyan);padding:12px;border-radius:12px;">' +
+                    '<div style="font-size:12px;color:var(--cyan);font-weight:700;">📝 Старт основного периода ОГЭ</div>' +
+                    '<div style="font-size:16px;font-weight:800;margin:4px 0;">24 мая 2027 • 10:00</div>' +
+                    '<div style="font-size:12px;color:var(--muted);">4 экзамена: Русский язык, Математика + 2 предмета по выбору.</div>' +
+                '</div>' +
+            '</div>' +
+            '<div style="background:var(--inner);padding:12px;border-radius:12px;font-size:13px;line-height:1.5;">' +
+                '<strong style="color:var(--cyan);">📌 Что разрешено взять на ОГЭ (в отличие от ЕГЭ):</strong><br>' +
+                '• <strong>Русский язык (ОГЭ):</strong> выдается орфографический словарь (можно проверять слова в изложении и сочинении!).<br>' +
+                '• <strong>Математика (ОГЭ):</strong> в справочных материалах есть таблица квадратов, формулы корней квадратного уравнения и прогрессий.<br>' +
+                '• <strong>Физика, Химия, Биология, География:</strong> разрешен непрограммируемый калькулятор (даже на биологии в 9 классе!).' +
+            '</div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(ogeSec, footerEl);
+
+    // Добавляем новую 6-ю полочку «🚀 Бонус: Продуктивность, Апелляции и ОГЭ» в меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                const navBox = document.querySelector('#cleanShelvesModal > div');
+                if (!navBox || navBox.querySelector('[data-bonus-shelf="1"]')) return;
+
+                const grp = document.createElement('div');
+                grp.setAttribute('data-bonus-shelf', '1');
+                grp.style.cssText = 'border:1px solid var(--border);border-radius:12px;background:var(--inner);overflow:hidden;';
+
+                const head = document.createElement('button');
+                head.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;border:none;background:transparent;padding:10px 12px;font-weight:700;font-size:13px;color:var(--emerald);border-radius:0;';
+                head.innerHTML = '<span>🚀 Продуктивность, Апелляции, ОГЭ</span><span>▾</span>';
+
+                const body = document.createElement('div');
+                body.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:0 8px 8px 8px;';
+
+                let isOpen = true;
+                head.onclick = function() {
+                    isOpen = !isOpen;
+                    body.style.display = isOpen ? 'flex' : 'none';
+                    head.lastElementChild.textContent = isOpen ? '▾' : '▸';
+                };
+
+                const bonusItems = Array.of(
+                    { id: 'vPomodoroTracker', label: '🍅 Таймер Помодоро и пробники' },
+                    { id: 'vEgeAppeal', label: '⚖️ Апелляции и пересдачи ЕГЭ' },
+                    { id: 'vOgeMode', label: '🎒 Режим 9 класса (ОГЭ 2027)' }
+                );
+
+                bonusItems.forEach(function(it) {
+                    const b = document.createElement('button');
+                    b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);';
+                    b.textContent = it.label;
+                    b.onclick = function() {
+                        const modal = document.getElementById('cleanShelvesModal');
+                        if (modal) modal.classList.add('hidden');
+                        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+                        const vEge = document.getElementById('vEge');
+                        if (vEge) vEge.classList.add('hidden');
+                        const target = document.getElementById(it.id);
+                        if (target) target.classList.remove('hidden');
+                    };
+                    body.appendChild(b);
+                });
+
+                grp.appendChild(head);
+                grp.appendChild(body);
+                navBox.appendChild(grp);
+            }, 45);
+        });
+    }
+})();
+</script>
+<style>
+@keyframes cardFadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes btnShimmer {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+.view:not(.hidden) .card,
+.custom-view:not(.hidden) .card {
+    animation: cardFadeUp 0.35s ease-out both;
+}
+.card {
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.card:hover {
+    box-shadow: 0 24px 65px rgba(0, 0, 0, 0.72), 0 0 22px rgba(56, 189, 248, 0.08);
+}
+button {
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+button:hover {
+    transform: translateY(-1px);
+    border-color: var(--cyan);
+}
+button:active {
+    transform: translateY(1px) scale(0.98);
+}
+button.primary {
+    background: linear-gradient(120deg, var(--cyan), var(--emerald), var(--cyan));
+    background-size: 200% 200%;
+    animation: btnShimmer 4s ease infinite;
+    box-shadow: 0 4px 16px rgba(56, 189, 248, 0.28);
+}
+.box {
+    transition: transform 0.25s ease, border-color 0.25s ease;
+}
+.box:hover {
+    transform: translateY(-2px);
+    border-color: var(--cyan);
+}
+</style>
+<script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    window.TECH_EGE_GUIDE_DB = {
+        inf: {
+            title: '🐍 Информатика (КЕГЭ — 3 часа 55 минут на компьютере)',
+            format: 'Полностью компьютерный экзамен (27 заданий). Бумажный черновик выдается, но все ответы вносятся в специальную станцию КЕГЭ. Python, Excel/Calc и калькулятор открыты все 235 минут.',
+            strategy: Array.of(
+                '0–45 мин: быстрый проход по 1-й части (№1–18, №22–23) с обязательной перепроверкой каждой задачи двумя разными способами (например, аналитически на черновике + кодом на Python).',
+                '45–130 мин: решение №19–21 (теория игр через рекурсию или Excel) и задач №24–25 (строки и маски чисел).',
+                '130–210 мин: тяжелая артиллерия — №26 (сортировка/жадные алгоритмы) и №27 (файлы А и Б).',
+                'Последние 25 мин: тотальная сверка всех 27 полей ввода — проверка, что не перепутан порядок чисел в ответе (например, в №17 или №26).'
+            ),
+            nonObvious: Array.of(
+                'Комбо «Python + Excel»: многие задачи (№3, №9, №18, №22) в таблицах решаются за 2 минуты без единой строчки кода, а №2, №15, №16 — за 5 строк на Python.',
+                'Лимит рекурсии: в №16 и №23 сразу пиши import sys; sys.setrecursionlimit(100000), иначе Python упадет с RecursionError.',
+                'Сохранение файлов: скачивай файлы к №9, №17, №24, №26, №27 в одну папку на рабочем столе и проверяй расширение (.txt или .ods/.xlsx).'
+            )
+        },
+        math: {
+            title: '📐 Профильная математика (3 часа 55 минут в бланках)',
+            format: '19 заданий: 12 с кратким ответом (тест) и 7 с развернутым решением (№13–19). Справочных формул в КИМе всего 5 штук (основные по тригонометрии) — остальное нужно помнить.',
+            strategy: Array.of(
+                '0–35 мин: решаем №1–12 дважды. Не переноси в бланк №1, пока не пересчитаешь каждый пример заново с чистого листа.',
+                '35–110 мин: «джентльменский набор» 2-й части — №13 (уравнение), №15 (неравенство) и №16 (экономическая задача). Это уже ~78–80 тестовых баллов!',
+                '110–210 мин: беремся за №18 (параметр), №14/№17 (геометрия) и №19 (теория чисел — обязательно забираем легкий пункт «а»).',
+                'Последние 25 мин: чистовая проверка оформления 2-й части — проверяем ОДЗ, обоснования и ответы.'
+            ),
+            nonObvious: Array.of(
+                'В №13 (тригонометрия) при отборе корней на окружности обязательно подпиши границы дуги, отметь точки и выпиши рядом, как именно ты их посчитал (например, 2π - π/3 = 5π/3).',
+                'В №15 (неравенство) никогда не умножай и не дели на выражение с X, если не доказан его знак — переноси всё в одну сторону и приводи к общему знаменателю.',
+                'В №16 (экономика) сначала составь общую математическую модель в буквах и только в самом конце подставляй числа.'
+            )
+        },
+        phys: {
+            title: '⚡ Физика (3 часа 55 минут с калькулятором)',
+            format: '26 заданий: 20 с кратким ответом и 6 с развернутым (№21–26). Разрешен непрограммируемый инженерный калькулятор (с sin, cos, log, корнями) и линейка.',
+            strategy: Array.of(
+                '0–60 мин: 1-я часть (Механика, МКТ, Электродинамика, Оптика и Кванты). Особое внимание на задания с выбором всех верных утверждений (их может быть 2 или 3!).',
+                '60–180 мин: задачи 2-й части (№21 качественная, №22–26 расчетные). Пиши «Дано», перевод в СИ, рисунок с векторами сил/полей и исходные формулы из кодификатора.',
+                '180–235 мин: задача №26 (механика с обоснованием законов) и проверка размерностей.'
+            ),
+            nonObvious: Array.of(
+                'В №26 дается отдельный балл только за текстовое обоснование (ИСО, материальная точка, отсутствие внешних сил) — даже при идеальном расчете без этого текста снимут 1 балл.',
+                'Не используй «выведенные» формулы (например, дальность полета L = v₀²sin2α/g) без их вывода из базовых уравнений кинематики — эксперты снижают за это баллы!',
+                'Переключи инженерный калькулятор в режим DEG (градусы), а не RAD (радианы) перед расчетом синусов и косинусов.'
+            )
+        },
+        chem: {
+            title: '⚗️ Химия (3 часа 30 минут с таблицами)',
+            format: '34 задания (28 в 1-й части и 6 во 2-й). Выдаются Таблица Менделеева, Таблица растворимости и Ряд активности металлов. Нужен непрограммируемый калькулятор.',
+            strategy: Array.of(
+                '0–55 мин: общая и неорганическая химия (№1–16) — проверяем степени окисления и исключения (Cr, Cu, N, P).',
+                '55–105 мин: органика и расчетные задачи 1-й части (№17–28). В №26–28 сохраняй промежуточные знаки после запятой.',
+                '105–210 мин: 2-я часть — ОВР (№29), РИО (№30), неорганический эксперимент (№31), органическая цепочка (№32) и задачи №33–34.'
+            ),
+            nonObvious: Array.of(
+                'В №30 (ионный обмен) слабые электролиты (H₂O, HF, H₂S, H₂SO₃, CH₃COOH, NH₃·H₂O) и осадки/газы на ионы НЕ расписываются!',
+                'В №32 (органика) пиши только структурные формулы (не C₂H₆O, а CH₃–CH₂–OH), иначе уравнение не засчитают.',
+                'В №34 всегда проверяй избыток/недостаток реагентов и учитывай массу выпавшего осадка или улетевшего газа при расчете массы конечного раствора.'
+            )
+        }
+    };
+
+    const techSec = document.createElement('div');
+    techSec.id = 'vTechEgeGuide';
+    techSec.className = 'view hidden';
+    techSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;border-color:var(--cyan);">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">⚙️ Технический блок ЕГЭ: Стратегия и тонкости</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Подробный разбор экзаменов на 3 часа 55 минут, работы на компьютере в КЕГЭ и неочевидных правил оформления:</p>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button class="tch-btn active" data-tch="inf" style="font-size:12px;">🐍 Информатика (КЕГЭ)</button>' +
+                '<button class="tch-btn" data-tch="math" style="font-size:12px;">📐 Математика (Профиль)</button>' +
+                '<button class="tch-btn" data-tch="phys" style="font-size:12px;">⚡ Физика</button>' +
+                '<button class="tch-btn" data-tch="chem" style="font-size:12px;">⚗️ Химия</button>' +
+            '</div>' +
+        '</div>' +
+        '<div id="tchDetailCard" class="card" style="text-align:left;"></div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(techSec, footerEl);
+})();
+</script>
+<script>
+(function() {
+    const techSec = document.getElementById('vTechEgeGuide');
+    const db = window.TECH_EGE_GUIDE_DB;
+    if (!techSec || !db) return;
+
+    function renderTechGuide(key) {
+        const item = Reflect.get(db, key) || db.inf;
+        const box = document.getElementById('tchDetailCard');
+        box.innerHTML =
+            '<h4 style="color:var(--cyan);font-size:16px;margin-bottom:8px;">' + item.title + '</h4>' +
+            '<div style="background:var(--inner);border:1px solid var(--border);padding:10px 12px;border-radius:10px;font-size:12.5px;color:var(--text);margin-bottom:12px;">' +
+                '<strong>⏱ Формат и длительность:</strong> ' + item.format +
+            '</div>' +
+            '<div style="font-size:13px;font-weight:700;color:var(--emerald);margin-bottom:6px;">🧭 Тайм-менеджмент на экзамене (как распределить время):</div>' +
+            '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">' +
+                item.strategy.map(function(st) {
+                    return '<div style="background:var(--inner);padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;">• ' + st + '</div>';
+                }).join('') +
+            '</div>' +
+            '<div style="font-size:13px;font-weight:700;color:#facc15;margin-bottom:6px;">💡 Неочевидные тонкости и скрытые ловушки:</div>' +
+            '<div style="display:flex;flex-direction:column;gap:6px;">' +
+                item.nonObvious.map(function(tr) {
+                    return '<div style="background:rgba(250,204,21,0.08);border-left:3px solid #facc15;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;color:var(--text);">' + tr + '</div>';
+                }).join('') +
+            '</div>';
+    }
+
+    techSec.querySelectorAll('.tch-btn').forEach(function(btn) {
+        btn.onclick = function() {
+            techSec.querySelectorAll('.tch-btn').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            renderTechGuide(btn.getAttribute('data-tch'));
+        };
+    });
+
+    renderTechGuide('inf');
+
+    // Добавляем пункт «⚙️ Технический блок ЕГЭ» в полочку «🎓 ЕГЭ 2027» меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                const navBox = document.querySelector('#cleanShelvesModal > div');
+                if (!navBox || navBox.querySelector('[data-tch-nav="1"]')) return;
+                const shelves = navBox.querySelectorAll('div > div:nth-child(2)');
+                const egeShelfBody = shelves.length > 1 ? shelves.item(1) : null;
+                if (egeShelfBody) {
+                    const b = document.createElement('button');
+                    b.setAttribute('data-tch-nav', '1');
+                    b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);color:var(--cyan);';
+                    b.textContent = '⚙️ Технический блок (Физмат / IT)';
+                    b.onclick = function() {
+                        const modal = document.getElementById('cleanShelvesModal');
+                        if (modal) modal.classList.add('hidden');
+                        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+                        const vEge = document.getElementById('vEge');
+                        if (vEge) vEge.classList.add('hidden');
+                        techSec.classList.remove('hidden');
+                    };
+                    egeShelfBody.appendChild(b);
+                }
+            }, 45);
+        });
+    }
+})();
+</script>
+<script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    window.HUM_EGE_GUIDE_DB = {
+        rus: {
+            title: '✒️ Русский язык (3 часа 30 минут в бланках)',
+            format: '27 заданий: 26 тестовых (работа с текстом, орфография, пунктуация, грамматика) и 1 большое сочинение-рассуждение (№27, минимум 150 слов). Справочники запрещены.',
+            strategy: Array.of(
+                '0–55 мин: тестовая часть (№1–26). Особое внимание на №8 (грамматические ошибки — дает сразу 2 первичных балла) и №21 (пунктуационный анализ).',
+                '55–125 мин: чтение исходного текста (3 раза!), поиск авторской позиции и написание черновика сочинения №27.',
+                '125–185 мин: переписывание сочинения в бланк №2 разборчивым почерком с оставлением полей для правки.',
+                'Последние 25 мин: вычитка текста «с конца к началу» (по словам) для поиска случайных описок и сверка бланков №1 и №2.'
+            ),
+            nonObvious: Array.of(
+                'В №27 не выписывай огромные цитаты на 5 строк — эксперты могут посчитать это «чрезмерным цитированием» и не засчитать комментарий. Используй сжатый пересказ и точечные цитаты (2–4 слова).',
+                'Не ставь запятую на стыке союзов (ЧТО ЕСЛИ, ЧТО КОГДА), если дальше по тексту есть вторая часть двойного союза — ТО, НО или ТАК.',
+                'В задании №26 (средства выразительности) сначала выпиши из рецензии все термины с подсказками (например, «троп» — значит ищем метафору/эпитет/гиперболу, а не анафору).'
+            )
+        },
+        soc: {
+            title: '⚖️ Обществознание (3 часа 30 минут в бланках)',
+            format: '25 заданий: 16 тестовых и 9 с развернутым ответом (№17–25). Никаких дополнительных материалов не выдается.',
+            strategy: Array.of(
+                '0–35 мин: 1-я часть (№1–16). Помни, что в заданиях с выбором верных суждений правильных ответов всегда от 2 до 4 (никогда не бывает 1 или 5!).',
+                '35–115 мин: работа с текстом (№17–20) и график спроса/предложения (№21 — решается за 4 минуты по шаблону).',
+                '115–190 мин: задача №22, Конституция РФ (№23) и связка сложного плана + доклада (№24–25).',
+                'Последние 20 мин: проверка всех формулировок во 2-й части на отсутствие двусмысленности.'
+            ),
+            nonObvious: Array.of(
+                'В №25 (обоснование) запрещено приводить примеры вместо теории в первом пункте, а в третьем пункте примеры должны быть развернутыми (кто, что сделал и к какому результату это привело), без абстрактных «гражданин А. и фирма Б.».',
+                'В №24 (сложный план) названия пунктов не должны быть вопросительными предложениями — только назывные конструкции.',
+                'Если просят привести 3 примера — пиши ровно 3. За каждый лишний неверный элемент сверх нормы во 2-й части теперь снимают баллы!'
+            )
+        },
+        hist: {
+            title: '🏛 История (3 часа 30 минут в бланках)',
+            format: '21 задание: 12 тестовых (включая работу с исторической картой) и 9 с развернутым ответом (№13–21).',
+            strategy: Array.of(
+                '0–45 мин: тестовая часть и блок работы с картой (№9–12). Сначала определи век и эпоху по названиям городов (Сталинград / Царицын / Волгоград, Санкт-Петербург / Петроград / Ленинград).',
+                '45–130 мин: анализ текстового источника (№13–14), задания по культуре (№15–16) и ВОВ (№17).',
+                '130–195 мин: причинно-следственные связи (№18), термин + факт (№19), сравнение (№20) и всеобщая история (№21).',
+                'Последние 15 мин: проверка дат, инициалов правителей и полководцев.'
+            ),
+            nonObvious: Array.of(
+                'В №19 (раскрытие термина) приводи только один, но 100% железобетонный исторический факт, не входящий в само определение (за второй ошибочный факт обнулят балл).',
+                'В №20 (сравнение двух периодов) тезис должен быть общим и сравнительным («В период X реформы носили более радикальный характер, чем в период Y»), а не просто пересказом двух эпох по отдельности.',
+                'Если забыл инициалы деятеля (например, Александр I или Александр II) — лучше напиши только фамилию или титул без инициалов, чем ошибиться в букве (ошибка в инициалах = фактическая ошибка).'
+            )
+        },
+        lit: {
+            title: '📚 Литература (3 часа 55 минут в бланках)',
+            format: '11 заданий: базовые вопросы, 4 мини-сочинения на сопоставление и анализ (№4, №5, №9, №10) и 1 большое сочинение (№11, минимум 200 слов). В аудитории выдается орфографический словарь.',
+            strategy: Array.of(
+                '0–65 мин: анализ эпического/драматического фрагмента + мини-сочинения №4 и №5 (сопоставление с другим произведением).',
+                '65–125 мин: анализ лирического стихотворения + мини-сочинения №9 и №10.',
+                '125–215 мин: большое сочинение №11 (выбор 1 темы из 5, план, аргументация с опорой на текст и теорию литературы).',
+                'Последние 20 мин: проверка орфографии по бумажному словарю в аудитории!'
+            ),
+            nonObvious: Array.of(
+                'В мини-сочинениях №5 и №10 на сопоставление не обязательно приводить стихотворение того же периода — главное, чтобы совпадала тема или мотив, указанный в задании.',
+                'В №11 обязательно используй минимум 2–3 теоретико-литературных термина (символ, пейзаж, антитеза, композиция) для анализа произведения, а не просто вставь их ради галочки.',
+                'Следи за тем, чтобы в №11 было не меньше 200 слов (оптимально 250–350) — при объеме 199 слов за сочинение поставят 0 баллов по всем критериям.'
+            )
+        },
+        eng: {
+            title: '🇬🇧 Английский язык (3 ч 10 мин письменная + 17 мин устная)',
+            format: 'Письменная часть: Аудирование, Чтение, Грамматика/Лексика и Письмо (№37 + Эссе №38). Устная часть сдается в отдельный день за компьютером в наушниках с микрофоном.',
+            strategy: Array.of(
+                '0–30 мин: Аудирование (используй паузы между записями, чтобы заранее подчеркнуть ключевые слова в вопросах).',
+                '30–75 мин: Чтение и блок Грамматика/Словообразование (№19–36). В №19–24 сразу определяй часть речи (глагол -> время/залог, прилагательное -> степень сравнения).',
+                '75–175 мин: электронное письмо другу (№37: 100–140 слов) и описание проекта по таблице/диаграмме (№38: 200–250 слов).',
+                'Последние 15 мин: ручной подсчет каждого слова в №37 и №38 и проверка переноса букв в бланк №1.'
+            ),
+            nonObvious: Array.of(
+                'Слова-связки с дефисом (well-known) и стяженные формы (don’t, I’m) считаются как ОДНО слово! Обязательно оставляй запас по объему (115–130 слов в письме и 220–240 слов в эссе).',
+                'В №38 (эссе) нельзя использовать разговорные сокращения (don’t, can’t, wanna) и восклицательные знаки — только нейтральный академический стиль.',
+                'На устной части в Task 4 (голосовое другу) не забудь в начале поздороваться с другом по имени и в конце попрощаться, иначе снимут балл за организацию.'
+            )
+        }
+    };
+
+    const humSec = document.createElement('div');
+    humSec.id = 'vHumEgeGuide';
+    humSec.className = 'view hidden';
+    humSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;border-color:#f472b6;">' +
+            '<h3 style="color:#f472b6;margin-bottom:6px;">📚 Гуманитарный блок ЕГЭ: Стратегия и тонкости</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Тайм-менеджмент на экзамене, секреты сочинений и эссе, а также скрытые ловушки критериев ФИПИ:</p>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button class="hm-btn active" data-hm="rus" style="font-size:12px;">✒️ Русский язык</button>' +
+                '<button class="hm-btn" data-hm="soc" style="font-size:12px;">⚖️ Обществознание</button>' +
+                '<button class="hm-btn" data-hm="hist" style="font-size:12px;">🏛 История</button>' +
+                '<button class="hm-btn" data-hm="lit" style="font-size:12px;">📚 Литература</button>' +
+                '<button class="hm-btn" data-hm="eng" style="font-size:12px;">🇬🇧 Английский язык</button>' +
+            '</div>' +
+        '</div>' +
+        '<div id="hmDetailCard" class="card" style="text-align:left;"></div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(humSec, footerEl);
+})();
+</script>
+    <script>
+(function() {
+    const humSec = document.getElementById('vHumEgeGuide');
+    const db = window.HUM_EGE_GUIDE_DB;
+    if (!humSec || !db) return;
+
+    function renderHumGuide(key) {
+        const item = Reflect.get(db, key) || db.rus;
+        const box = document.getElementById('hmDetailCard');
+        box.innerHTML =
+            '<h4 style="color:#f472b6;font-size:16px;margin-bottom:8px;">' + item.title + '</h4>' +
+            '<div style="background:var(--inner);border:1px solid var(--border);padding:10px 12px;border-radius:10px;font-size:12.5px;color:var(--text);margin-bottom:12px;">' +
+                '<strong>⏱ Формат и длительность:</strong> ' + item.format +
+            '</div>' +
+            '<div style="font-size:13px;font-weight:700;color:var(--emerald);margin-bottom:6px;">🧭 Тайм-менеджмент на экзамене (как распределить время):</div>' +
+            '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">' +
+                item.strategy.map(function(st) {
+                    return '<div style="background:var(--inner);padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;">• ' + st + '</div>';
+                }).join('') +
+            '</div>' +
+            '<div style="font-size:13px;font-weight:700;color:#facc15;margin-bottom:6px;">💡 Неочевидные тонкости и скрытые ловушки:</div>' +
+            '<div style="display:flex;flex-direction:column;gap:6px;">' +
+                item.nonObvious.map(function(tr) {
+                    return '<div style="background:rgba(244,114,182,0.08);border-left:3px solid #f472b6;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;color:var(--text);">' + tr + '</div>';
+                }).join('') +
+            '</div>';
+    }
+
+    humSec.querySelectorAll('.hm-btn').forEach(function(btn) {
+        btn.onclick = function() {
+            humSec.querySelectorAll('.hm-btn').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            renderHumGuide(btn.getAttribute('data-hm'));
+        };
+    });
+
+    renderHumGuide('rus');
+
+    // Добавляем пункт «📚 Гуманитарный блок ЕГЭ» в полочку «🎓 ЕГЭ 2027» меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                const navBox = document.querySelector('#cleanShelvesModal > div');
+                if (!navBox || navBox.querySelector('[data-hm-nav="1"]')) return;
+                const shelves = navBox.querySelectorAll('div > div:nth-child(2)');
+                const egeShelfBody = shelves.length > 1 ? shelves.item(1) : null;
+                if (egeShelfBody) {
+                    const b = document.createElement('button');
+                    b.setAttribute('data-hm-nav', '1');
+                    b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);color:#f472b6;';
+                    b.textContent = '📚 Гуманитарный блок (Гум / Языки)';
+                    b.onclick = function() {
+                        const modal = document.getElementById('cleanShelvesModal');
+                        if (modal) modal.classList.add('hidden');
+                        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+                        const vEge = document.getElementById('vEge');
+                        if (vEge) vEge.classList.add('hidden');
+                        humSec.classList.remove('hidden');
+                    };
+                    egeShelfBody.appendChild(b);
+                }
+            }, 50);
+        });
+    }
+})();
+</script>
+    <script>
+(function() {
+    const techSec = document.getElementById('vTechEgeGuide');
+    if (!techSec) return;
+
+    const SOFT_ARSENAL = Array.of(
+        {
+            cat: '🐍 Python 3 (Король КЕГЭ — 90% задач)',
+            ide: 'Среды: IDLE (есть всегда), PyCharm Community, VS Code, Wing 101',
+            tips: Array.of(
+                'Работает полностью офлайн: стандартная библиотека (itertools, functools, math, fnmatch, re, collections) доступна без интернета.',
+                'Лайфхак с PyCharm/IDLE: перед началом экзамена создай 1 файл test.py, проверь запуск (F5 или Shift+F10) и убедись, что кириллица в комментариях и файлах читается с encoding="utf-8".',
+                'Для рекурсии (№16, №23) используй @functools.lru_cache(None) или sys.setrecursionlimit(100000).'
+            )
+        },
+        {
+            cat: '⚡ C++ (Скоростной тяжеловес для №27)',
+            ide: 'Среды: Code::Blocks, Dev-C++, VS Code + MinGW / GCC',
+            tips: Array.of(
+                'Незаменим в задании №27 (файл Б на миллионы строк), если алгоритм на Python работает дольше 10–15 секунд — C++ переваривает его за 0.2 секунды.',
+                'Используй тип long long вместо int для больших сумм и произведений, чтобы избежать переполнения разрядной сетки.',
+                'Подключай #include <bits/stdc++.h> и using namespace std; — экономит время на импорте библиотек.'
+            )
+        },
+        {
+            cat: '📘 PascalABC.NET, C# и Java',
+            ide: 'Среды: PascalABC.NET, Visual Studio / Rider, IntelliJ IDEA',
+            tips: Array.of(
+                'Современный PascalABC.NET поддерживает LINQ-запросы (почти как Python в одну строчку) и встроенную работу с системами счисления.',
+                'Если привык писать на C# или Java — проверь на пробнике, какая именно IDE стоит в твоем регионе (в регионах часто ставят свободный софт под Linux или базовый набор под Windows).'
+            )
+        },
+        {
+            cat: '📊 LibreOffice Calc / Microsoft Excel (№3, №9, №18, №22)',
+            ide: 'Решают 4–5 задач вообще без программирования!',
+            tips: Array.of(
+                'В №9 используй функции СЧЁТЕСЛИ(A1:F1; A1), МАКС, МИН и СУММ — растягивание формулы двойным кликом по уголку ячейки обрабатывает 10 000 строк за секунду.',
+                'В №18 (Робот-сборщик монет) выделяй стенки цветом и копируй формулу динамического программирования по всему полю.',
+                'В №3 (Базы данных) используй ВПР (VLOOKUP) или автофильтры для связывания таблиц.'
+            )
+        },
+        {
+            cat: '📝 LibreOffice Writer / MS Word и Калькулятор «Программист»',
+            ide: 'Скрытые козыри для №10 и проверки №14',
+            tips: Array.of(
+                'В задании №10 (поиск слова в тексте) открой Ctrl+H в Word/Writer, поставь галочки «Учитывать регистр» и «Только слово целиком» — программа сама покажет точное число совпадений!',
+                'Стандартный Калькулятор в режиме «Программист» мгновенно переводит числа между BIN (2), OCT (8), DEC (10) и HEX (16) и считает побитовые операции (AND, OR, XOR).'
+            )
+        }
+    );
+
+    const arsenalBox = document.createElement('div');
+    arsenalBox.id = 'kegeSoftwareSubBlock';
+    arsenalBox.className = 'card';
+    arsenalBox.style.cssText = 'text-align:left;margin-top:14px;border-color:var(--emerald);';
+    arsenalBox.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
+            '<h4 style="color:var(--emerald);margin:0;">💻 Арсенал КЕГЭ: Языки программирования, IDE и софт на станции</h4>' +
+            '<span class="pill" style="margin:0;font-size:11px;border-color:var(--emerald);color:var(--emerald);">Информатика • ПК</span>' +
+        '</div>' +
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Полный разбор программ, которые установлены на экзаменационном компьютере, и того, как выжать из них максимум баллов:</p>' +
+        '<div style="display:flex;flex-direction:column;gap:10px;">' +
+            SOFT_ARSENAL.map(function(s) {
+                return '<div style="background:var(--inner);border:1px solid var(--border);padding:12px;border-radius:12px;">' +
+                    '<div style="font-weight:800;font-size:14px;color:var(--cyan);margin-bottom:2px;">' + s.cat + '</div>' +
+                    '<div style="font-size:11.5px;color:#facc15;margin-bottom:6px;">' + s.ide + '</div>' +
+                    '<div style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;line-height:1.45;color:var(--text);">' +
+                        s.tips.map(function(t) { return '<div>• ' + t + '</div>'; }).join('') +
+                    '</div>' +
+                '</div>';
+            }).join('') +
+        '</div>';
+
+    techSec.appendChild(arsenalBox);
+
+    // Показываем этот подблок только когда выбрана Информатика (КЕГЭ)
+    techSec.querySelectorAll('.tch-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const isInf = btn.getAttribute('data-tch') === 'inf';
+            arsenalBox.classList.toggle('hidden', !isInf);
+        });
+    });
+})();
+</script>
+<script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    const aboutSec = document.createElement('div');
+    aboutSec.id = 'vAboutPlatform';
+    aboutSec.className = 'view hidden';
+    aboutSec.innerHTML =
+        '<div class="card" style="text-align:left;border-color:var(--cyan);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
+                '<h3 style="color:var(--cyan);margin:0;">🏛 О платформе «Итоговое сочинение и ЕГЭ • РФ»</h3>' +
+                '<span class="pill" style="margin:0;border-color:var(--emerald);color:var(--emerald);">Версия 2026/2027</span>' +
+            '</div>' +
+            '<p style="font-size:13.5px;line-height:1.55;color:var(--text);margin-bottom:14px;">' +
+                'Единая цифровая экосистема для выпускников 9 и 11 классов России, созданная чтобы заменить десятки разрозненных таблиц, таймеров и справочников одним спокойным, понятным и живым пространством.' +
+            '</p>' +
+
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px;text-align:center;">' +
+                '<div style="background:var(--inner);padding:10px 6px;border-radius:10px;border:1px solid var(--border);"><strong style="color:var(--cyan);font-size:18px;">11</strong><div style="font-size:11px;color:var(--muted);">Часовых поясов РФ</div></div>' +
+                '<div style="background:var(--inner);padding:10px 6px;border-radius:10px;border:1px solid var(--border);"><strong style="color:var(--emerald);font-size:18px;">100</strong><div style="font-size:11px;color:var(--muted);">Книг с фильтрами</div></div>' +
+                '<div style="background:var(--inner);padding:10px 6px;border-radius:10px;border:1px solid var(--border);"><strong style="color:#facc15;font-size:18px;">11</strong><div style="font-size:11px;color:var(--muted);">Мини-игр и тестов</div></div>' +
+                '<div style="background:var(--inner);padding:10px 6px;border-radius:10px;border:1px solid var(--border);"><strong style="color:#f472b6;font-size:18px;">25+</strong><div style="font-size:11px;color:var(--muted);">Инструментов ГИА</div></div>' +
+            '</div>' +
+
+            '<div style="background:var(--inner);padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.55;margin-bottom:14px;">' +
+                '<strong style="color:var(--cyan);">🚀 Главные модули системы:</strong><br>' +
+                '• <strong>Точный хронометраж:</strong> обратный отсчет до 10:00 по местному времени и интерактивная географическая карта волны экзаменов.<br>' +
+                '• <strong>Лаборатория Итогового сочинения:</strong> симулятор черновика с проверкой смысла и критериев ФИПИ, озвучкой текста, банком аргументов и Клубом читателей.<br>' +
+                '• <strong>Навигатор ЕГЭ и ОГЭ 2027:</strong> Базовый минимум, Роскошный максимум, Технический и Гуманитарный блоки, Вуз-навигатор и гид по апелляциям.<br>' +
+                '• <strong>Антистресс и геймификация:</strong> Релакс-плеер для сна, дыхание 4–7–8, Игровой клуб и система достижений.' +
+            '</div>' +
+
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);">' +
+                '<span>Автор и разработчик: <strong style="color:var(--text);">Борисов Данил Дмитриевич</strong> (11 кл., Сарапул)</span>' +
+                '<a href="https://github.com" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button" class="primary" style="padding:4px 10px;font-size:11px;">GitHub: Neo-DBF ↗</button></a>' +
+            '</div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(aboutSec, footerEl);
+
+    // Добавляем пункт «🏛 О платформе и авторе» в полочку «💬 Сообщество и Автор» меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                const navBox = document.querySelector('#cleanShelvesModal > div');
+                if (!navBox || navBox.querySelector('[data-about-nav="1"]')) return;
+                const shelves = navBox.querySelectorAll('div > div:nth-child(2)');
+                const commShelfBody = shelves.length > 4 ? shelves.item(4) : null;
+                if (commShelfBody) {
+                    const b = document.createElement('button');
+                    b.setAttribute('data-about-nav', '1');
+                    b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);color:var(--cyan);';
+                    b.textContent = '🏛 О платформе (Визитка)';
+                    b.onclick = function() {
+                        const modal = document.getElementById('cleanShelvesModal');
+                        if (modal) modal.classList.add('hidden');
+                        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+                        const vEge = document.getElementById('vEge');
+                        if (vEge) vEge.classList.add('hidden');
+                        aboutSec.classList.remove('hidden');
+                    };
+                    commShelfBody.insertBefore(b, commShelfBody.firstChild);
+                }
+            }, 55);
+        });
+    }
+})();
+</script>
+<script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    const joinSec = document.createElement('div');
+    joinSec.id = 'vJoinTeam';
+    joinSec.className = 'view hidden';
+    joinSec.innerHTML =
+        '<div class="card" style="text-align:left;border-color:var(--emerald);">' +
+            '<h3 style="color:var(--emerald);margin-bottom:6px;">🤝 Присоединиться к развитию платформы</h3>' +
+            '<p style="font-size:13px;line-height:1.5;color:var(--text);margin-bottom:12px;">' +
+                'Этот проект открыт для всех! Если ты хочешь прокачать портфолио, добавить свои материалы по предметам или написать крутой модуль — мы будем рады видеть тебя в команде.' +
+            '</p>' +
+
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:14px;">' +
+                '<div style="background:var(--inner);padding:10px 12px;border-radius:10px;border:1px solid var(--border);">' +
+                    '<strong style="color:var(--cyan);font-size:13px;">💻 Разработчикам (JS / UI)</strong>' +
+                    '<div style="font-size:12px;color:var(--muted);margin-top:4px;">Форкай репозиторий на GitHub, предлагай новые фичи, мини-игры и темы оформления через Pull Request.</div>' +
+                '</div>' +
+                '<div style="background:var(--inner);padding:10px 12px;border-radius:10px;border:1px solid var(--border);">' +
+                    '<strong style="color:#facc15;font-size:13px;">📚 Редакторам и авторам</strong>' +
+                    '<div style="font-size:12px;color:var(--muted);margin-top:4px;">Присылай свои разборы книг для К2, новые задачи для тренажеров или лайфхаки по предметам ЕГЭ.</div>' +
+                '</div>' +
+                '<div style="background:var(--inner);padding:10px 12px;border-radius:10px;border:1px solid var(--border);">' +
+                    '<strong style="color:#f472b6;font-size:13px;">🐞 Тестировщикам</strong>' +
+                    '<div style="font-size:12px;color:var(--muted);margin-top:4px;">Нашел баг на телефоне или опечатку? Сообщи об этом, и мы исправим её в ближайшем обновлении!</div>' +
+                '</div>' +
+            '</div>' +
+
+            '<div style="background:var(--inner);border:1px solid var(--cyan);padding:12px;border-radius:12px;">' +
+                '<div style="font-size:13px;font-weight:700;color:var(--cyan);margin-bottom:8px;">📩 Подать заявку в команду (напрямую на GitHub):</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                    '<input id="jtNameInp" placeholder="Ваше имя и класс/город" style="flex:1;min-width:160px;">' +
+                    '<select id="jtRoleSel" style="min-width:170px;">' +
+                        '<option value="Разработчик (Код / Дизайн)">💻 Разработчик (Код / Дизайн)</option>' +
+                        '<option value="Редактор контента (Книги / ЕГЭ)">📚 Редактор (Книги / ЕГЭ)</option>' +
+                        '<option value="Тестировщик / Идеи">🐞 Тестировщик / Идеи</option>' +
+                    '</select>' +
+                '</div>' +
+                '<textarea id="jtDescInp" rows="2" placeholder="Коротко напишите, чем хотите помочь проекту..." style="margin-bottom:8px;"></textarea>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                    '<button id="sendJoinGhBtn" class="primary">🚀 Отправить заявку автору (GitHub)</button>' +
+                    '<a href="https://github.com" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button">Открыть код репозитория ↗</button></a>' +
+                '</div>' +
+            '</div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(joinSec, footerEl);
+
+    document.getElementById('sendJoinGhBtn').onclick = function() {
+        const name = document.getElementById('jtNameInp').value.trim() || 'Участник';
+        const role = document.getElementById('jtRoleSel').value;
+        const desc = document.getElementById('jtDescInp').value.trim() || 'Хочу присоединиться к развитию платформы!';
+        const title = encodeURIComponent('Заявка в команду: ' + role + ' (' + name + ')');
+        const body = encodeURIComponent('Имя: ' + name + '\nРоль: ' + role + '\n\nЧем хочу помочь:\n' + desc);
+        window.open('https://github.com/issues/new?title=' + title + '&body=' + body, '_blank');
+    };
+
+    // Добавляем пункт «🤝 Присоединиться к проекту» в полочку «💬 Сообщество и Автор» меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                const navBox = document.querySelector('#cleanShelvesModal > div');
+                if (!navBox || navBox.querySelector('[data-join-nav="1"]')) return;
+                const shelves = navBox.querySelectorAll('div > div:nth-child(2)');
+                const commShelfBody = shelves.length > 4 ? shelves.item(4) : null;
+                if (commShelfBody) {
+                    const b = document.createElement('button');
+                    b.setAttribute('data-join-nav', '1');
+                    b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);color:var(--emerald);';
+                    b.textContent = '🤝 Вступить в команду проекта';
+                    b.onclick = function() {
+                        const modal = document.getElementById('cleanShelvesModal');
+                        if (modal) modal.classList.add('hidden');
+                        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+                        const vEge = document.getElementById('vEge');
+                        if (vEge) vEge.classList.add('hidden');
+                        joinSec.classList.remove('hidden');
+                    };
+                    commShelfBody.appendChild(b);
+                }
+            }, 60);
+        });
+    }
+})();
+</script>
+<script>
+(function() {
+    // 1. Официальный мета-тег авторства в <head>
+    const metaAuthor = document.createElement('meta');
+    metaAuthor.name = 'author';
+    metaAuthor.content = 'Борисов Данил Дмитриевич (Neo-DBF), г. Сарапул';
+    document.head.appendChild(metaAuthor);
+
+    const metaCopy = document.createElement('meta');
+    metaCopy.name = 'copyright';
+    metaCopy.content = '© 2026–2027 Борисов Данил Дмитриевич (Neo-DBF). Все права защищены.';
+    document.head.appendChild(metaCopy);
+
+    // 2. Фирменный водяной знак в консоли разработчика (F12)
+    console.log(
+        '%c🏛 Платформа Итогового сочинения и ЕГЭ • РФ\n%cАвтор и архитектор проекта: Борисов Данил Дмитриевич (Neo-DBF)\nРепозиторий: https://github.com',
+        'color: #38bdf8; font-size: 15px; font-weight: bold;',
+        'color: #34d399; font-size: 12px;'
+    );
+})();
+</script>
 </body>
 </html>
