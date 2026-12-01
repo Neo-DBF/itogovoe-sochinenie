@@ -2224,6 +2224,72 @@ renderLogs();
 setTimeout(applyModules, 300);
 })();
 </script>
+    <script>
+(function() {
+    const admBody = document.getElementById('admBody');
+    if (!admBody) return;
+
+    // 1. Кнопка и раскрывающееся «Руководство администратора» в самом верху админки
+    const manualWrap = document.createElement('div');
+    manualWrap.style.cssText = 'margin-bottom:14px;padding:10px;background:var(--inner);border:1px solid var(--cyan);border-radius:12px;';
+    manualWrap.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+            '<strong style="color:var(--cyan);font-size:13px;">📖 Руководство пользователя админ-панели</strong>' +
+            '<button id="toggleManualBtn" class="primary" style="padding:4px 10px;font-size:12px;">Открыть справку</button>' +
+        '</div>' +
+        '<div id="adminManualContent" class="hidden" style="margin-top:10px;font-size:12px;line-height:1.5;color:var(--muted);border-top:1px solid var(--border);padding-top:10px;">' +
+            '<p style="color:var(--text);margin-bottom:8px;"><strong>Как устроено управление:</strong> так как сайт работает на GitHub Pages без сервера, все изменения сохраняются в памяти вашего браузера (LocalStorage). Чтобы перенести настройки на другой ПК или телефон, используйте <em>Экспорт / Импорт JSON</em>.</p>' +
+            '<div style="display:flex;flex-direction:column;gap:6px;">' +
+                '<div><strong style="color:var(--cyan);">1. Счетчики визитов:</strong> верхний показывает, сколько раз открывали сайт с вашего устройства; нижний — общее число уникальных посетителей со всех устройств.</div>' +
+                '<div><strong style="color:var(--cyan);">2. Объявление сверху:</strong> выводит яркую плашку над шапкой сайта (удобно для срочных напоминаний перед экзаменом).</div>' +
+                '<div><strong style="color:var(--cyan);">3. Перенос даты этапа:</strong> позволяет вручную задать любую дату и время старта выбранного срока вместо автоматического календаря ФИПИ.</div>' +
+                '<div><strong style="color:var(--cyan);">4. Тест режима экзамена (3ч 55м):</strong> мгновенно переводит таймер в «боевой» режим с зеленой подсветкой и шкалой прогресса.</div>' +
+                '<div><strong style="color:var(--cyan);">5. Редактор чеклиста:</strong> добавление новых пунктов сборов (кнопка «+») и удаление ненужных («✕»).</div>' +
+                '<div><strong style="color:var(--cyan);">6. Донаты (Поддержка автора):</strong> настройка текста и ссылки на сбор/карту для кнопки «Поддержать автора» в подвале.</div>' +
+                '<div><strong style="color:var(--cyan);">7. ⚡ Режим Бога:</strong><ul>' +
+                    '<li><em>Редактирование текста:</em> включите режим, закройте админку и кликайте по любым заголовкам/надписям прямо на странице, чтобы переписать их.</li>' +
+                    '<li><em>Палитра и свой CSS:</em> смена основных цветов сайта и добавление любых стилей.</li>' +
+                    '<li><em>Свои блоки:</em> создание новых карточек с текстом или HTML прямо на главной странице.</li>' +
+                    '<li><em>Экспорт/Импорт JSON:</em> копирование всех настроек сайта в буфер обмена для переноса на другое устройство.</li>' +
+                '</ul></div>' +
+                '<div><strong style="color:var(--emerald);">8. 🛡 SuperAdmin (Центр управления):</strong><ul>' +
+                    '<li><em>Технические работы:</em> закрывает сайт заглушкой с вашим текстом (для вас остается кнопка входа снизу).</li>' +
+                    '<li><em>Диспетчер модулей:</em> мгновенно скрывает или включает отдельные функции (Волну РФ, Дыхание, ЕГЭ, Донаты, Постер, Фокус).</li>' +
+                    '<li><em>Заголовок и ссылки:</em> меняет название вкладки браузера и добавляет ваши ссылки (Telegram, ВК) в подвал.</li>' +
+                    '<li><em>Журнал и полный сброс:</em> история действий админа и кнопка возврата сайта к исходному состоянию.</li>' +
+                '</ul></div>' +
+            '</div>' +
+        '</div>';
+
+    admBody.insertBefore(manualWrap, admBody.firstChild);
+
+    document.getElementById('toggleManualBtn').onclick = function() {
+        const box = document.getElementById('adminManualContent');
+        const isHidden = box.classList.contains('hidden');
+        box.classList.toggle('hidden', !isHidden);
+        this.textContent = isHidden ? 'Скрыть справку' : 'Открыть справку';
+    };
+
+    // 2. Добавляем короткие поясняющие подписи под заголовками внутри админ-панели
+    const hints = Array.of(
+        { match: 'Редактор чеклиста', text: 'Добавляйте свои вещи для сборов на экзамен или удаляйте лишние.' },
+        { match: 'Донаты', text: 'Укажите ссылку на чаевые/сбор (если вставить https://..., появится кнопка перехода).' },
+        { match: 'Режим Бога', text: 'Визуальное изменение любых текстов кликом по странице, палитра цветов и конструктор блоков.' },
+        { match: 'Центр управления системой', text: 'Глобальные рубильники сайта: заглушка техработ, отключение модулей и логи.' }
+    );
+
+    admBody.querySelectorAll('h3, h4').forEach(function(h) {
+        const txt = h.textContent || '';
+        const found = hints.find(function(item) { return txt.includes(item.match); });
+        if (found) {
+            const p = document.createElement('div');
+            p.style.cssText = 'font-size:11px;color:var(--muted);margin-top:-2px;margin-bottom:8px;line-height:1.35;';
+            p.textContent = found.text;
+            h.insertAdjacentElement('afterend', p);
+        }
+    });
+})();
+</script>
 </body>
 </html>
 
