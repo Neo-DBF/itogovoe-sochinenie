@@ -1020,5 +1020,198 @@ setInterval(tick, 1000);
     setInterval(function() { if (modeSel.value === 'ege') renderEge(); }, 1000);
 })();
 </script>
+    <script>
+(function() {
+    const admBody = document.getElementById('admBody');
+    const wrap = document.querySelector('.wrap');
+    if (!admBody || !wrap) return;
+
+    // 1. Добавляем панель «Режим Бога» в админку
+    const godSec = document.createElement('div');
+    godSec.innerHTML =
+        '<hr style="margin:14px 0;border-color:var(--border);">' +
+        '<h3 style="color:var(--cyan);margin-bottom:8px;">⚡ Режим Бога (Полный контроль)</h3>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' +
+            '<button id="toggleEditMode" class="primary">Вкл. редактирование текста на сайте</button>' +
+            '<button id="resetTextsBtn">Сбросить все тексты</button>' +
+        '</div>' +
+        '<div style="margin-bottom:10px;">' +
+            '<label style="font-size:13px;display:block;margin-bottom:4px;">Цвет акцентов / Цвет фона:</label>' +
+            '<div style="display:flex;gap:8px;align-items:center;">' +
+                '<input type="color" id="godAccentColor" value="#38bdf8" style="width:50px;height:36px;padding:2px;">' +
+                '<input type="color" id="godBgColor" value="#070815" style="width:50px;height:36px;padding:2px;">' +
+                '<button id="resetColorsBtn">Сброс цветов</button>' +
+            '</div>' +
+        '</div>' +
+        '<div style="margin-bottom:10px;">' +
+            '<h4 style="margin-bottom:4px;">Добавить свой блок на главную</h4>' +
+            '<input id="godBlockTitle" placeholder="Заголовок нового блока..." style="margin-bottom:6px;">' +
+            '<textarea id="godBlockBody" rows="3" placeholder="Любой текст или HTML-код блока..." style="margin-bottom:6px;"></textarea>' +
+            '<button id="addGodBlockBtn" class="primary">Создать блок на сайте</button>' +
+            '<div id="godBlocksList" style="margin-top:8px;display:flex;flex-direction:column;gap:4px;"></div>' +
+        '</div>' +
+        '<div style="margin-bottom:10px;">' +
+            '<h4 style="margin-bottom:4px;">Свой CSS (любые стили)</h4>' +
+            '<textarea id="godCssInp" rows="3" placeholder="Например: h1 { font-size: 40px !important; }" style="margin-bottom:6px;"></textarea>' +
+            '<button id="saveGodCssBtn" class="primary">Применить CSS</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button id="exportGodBtn">Экспорт всего сайта (JSON)</button>' +
+            '<button id="importGodBtn">Импорт (JSON)</button>' +
+        '</div>';
+    admBody.appendChild(godSec);
+
+    // 2. Визуальное редактирование любого текста на странице
+    let editMode = false;
+    const editableSelector = 'h1, h2, h3, p.sub, .pill, .status, footer div';
+
+    function loadTextOverrides() {
+        const saved = JSON.parse(localStorage.getItem('god_texts') || '{}');
+        document.querySelectorAll(editableSelector).forEach(function(el, idx) {
+            const val = Reflect.get(saved, String(idx));
+            if (val) el.innerHTML = val;
+        });
+    }
+
+    document.getElementById('toggleEditMode').onclick = function() {
+        editMode = !editMode;
+        this.textContent = editMode ? 'Выкл. редактирование (Сохранить)' : 'Вкл. редактирование текста на сайте';
+        document.querySelectorAll(editableSelector).forEach(function(el, idx) {
+            el.contentEditable = editMode ? 'true' : 'false';
+            el.style.outline = editMode ? '1px dashed var(--cyan)' : 'none';
+            if (editMode) {
+                el.oninput = function() {
+                    const cur = JSON.parse(localStorage.getItem('god_texts') || '{}');
+                    Reflect.set(cur, String(idx), el.innerHTML);
+                    localStorage.setItem('god_texts', JSON.stringify(cur));
+                };
+            }
+        });
+        if (editMode) {
+            document.getElementById('admModal').classList.add('hidden');
+            alert('Режим редактирования включен! Кликните по любому тексту или заголовку на странице, чтобы изменить его. Для выхода откройте Админ-панель и нажмите «Выкл. редактирование».');
+        }
+    };
+
+    document.getElementById('resetTextsBtn').onclick = function() {
+        localStorage.removeItem('god_texts');
+        location.reload();
+    };
+
+    // 3. Управление цветами и кастомным CSS
+    const customStyleTag = document.createElement('style');
+    document.head.appendChild(customStyleTag);
+
+    function applyGodDesign() {
+        const acc = localStorage.getItem('god_accent');
+        const bg = localStorage.getItem('god_bg');
+        const css = localStorage.getItem('god_css') || '';
+        if (acc) {
+            document.documentElement.style.setProperty('--cyan', acc);
+            document.getElementById('godAccentColor').value = acc;
+        }
+        if (bg) {
+            document.documentElement.style.setProperty('--bg', bg);
+            document.documentElement.style.setProperty('--grad', bg);
+            document.getElementById('godBgColor').value = bg;
+        }
+        customStyleTag.textContent = css;
+        document.getElementById('godCssInp').value = css;
+    }
+
+    document.getElementById('godAccentColor').oninput = function(e) {
+        localStorage.setItem('god_accent', e.target.value);
+        applyGodDesign();
+    };
+    document.getElementById('godBgColor').oninput = function(e) {
+        localStorage.setItem('god_bg', e.target.value);
+        applyGodDesign();
+    };
+    document.getElementById('resetColorsBtn').onclick = function() {
+        localStorage.removeItem('god_accent');
+        localStorage.removeItem('god_bg');
+        location.reload();
+    };
+    document.getElementById('saveGodCssBtn').onclick = function() {
+        localStorage.setItem('god_css', document.getElementById('godCssInp').value);
+        applyGodDesign();
+        alert('Свои CSS-стили применены!');
+    };
+
+    // 4. Конструктор пользовательских блоков на главной странице
+    const customContainer = document.createElement('div');
+    customContainer.style.cssText = 'display:flex;flex-direction:column;gap:14px;';
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(customContainer, footerEl);
+
+    function renderGodBlocks() {
+        const blocks = JSON.parse(localStorage.getItem('god_blocks') || '[]');
+        customContainer.innerHTML = blocks.map(function(b) {
+            return '<div class="card" style="text-align:left;">' +
+                '<h3 style="color:var(--cyan);margin-bottom:8px;">' + b.title + '</h3>' +
+                '<div style="font-size:14px;line-height:1.5;">' + b.body + '</div>' +
+            '</div>';
+        }).join('');
+
+        const listBox = document.getElementById('godBlocksList');
+        listBox.innerHTML = blocks.map(function(b, i) {
+            return '<div style="display:flex;justify-content:space-between;background:var(--inner);padding:6px 10px;border-radius:8px;font-size:13px;">' +
+                '<span>' + b.title + '</span>' +
+                '<button data-del-blk="' + i + '" style="color:#f87171;border:none;background:none;padding:0 6px;">✕</button>' +
+            '</div>';
+        }).join('');
+
+        listBox.querySelectorAll('button').forEach(function(btn) {
+            btn.onclick = function() {
+                const arr = JSON.parse(localStorage.getItem('god_blocks') || '[]');
+                arr.splice(Number(btn.getAttribute('data-del-blk')), 1);
+                localStorage.setItem('god_blocks', JSON.stringify(arr));
+                renderGodBlocks();
+            };
+        });
+    }
+
+    document.getElementById('addGodBlockBtn').onclick = function() {
+        const t = document.getElementById('godBlockTitle').value.trim();
+        const b = document.getElementById('godBlockBody').value.trim();
+        if (!t && !b) return;
+        const arr = JSON.parse(localStorage.getItem('god_blocks') || '[]');
+        arr.push({ title: t || 'Объявление', body: b });
+        localStorage.setItem('god_blocks', JSON.stringify(arr));
+        document.getElementById('godBlockTitle').value = '';
+        document.getElementById('godBlockBody').value = '';
+        renderGodBlocks();
+    };
+
+    // 5. Экспорт и импорт всех настроек
+    document.getElementById('exportGodBtn').onclick = function() {
+        const dump = {};
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            Reflect.set(dump, k, localStorage.getItem(k));
+        }
+        navigator.clipboard.writeText(JSON.stringify(dump));
+        alert('Полный слепок сайта скопирован в буфер обмена!');
+    };
+
+    document.getElementById('importGodBtn').onclick = function() {
+        const raw = prompt('Вставьте JSON-слепок настроек:');
+        if (!raw) return;
+        try {
+            const obj = JSON.parse(raw);
+            Object.keys(obj).forEach(function(k) {
+                localStorage.setItem(k, Reflect.get(obj, k));
+            });
+            location.reload();
+        } catch (e) {
+            alert('Ошибка формата JSON.');
+        }
+    };
+
+    loadTextOverrides();
+    applyGodDesign();
+    renderGodBlocks();
+})();
+</script>
 </body>
 </html>
