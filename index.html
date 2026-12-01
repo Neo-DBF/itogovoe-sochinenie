@@ -6269,5 +6269,172 @@ createInteractiveMapWidget(vEge.firstElementChild, 1, true);
     runBigStress();
 })();
 </script>
+    <script>
+(function() {
+    const gamesSec = document.getElementById('vMiniGames');
+    if (!gamesSec) return;
+
+    const tabsBar = gamesSec.querySelector('.mg-tab') ? gamesSec.querySelector('.mg-tab').parentElement : null;
+    if (!tabsBar) return;
+
+    // 1. Добавляем кнопку 4-й игры «🦖 ЕГЭ-Раннер» в панель вкладок Игрового клуба
+    const dinoTab = document.createElement('button');
+    dinoTab.className = 'mg-tab';
+    dinoTab.setAttribute('data-mg', 'dino');
+    dinoTab.style.fontSize = '12px';
+    dinoTab.textContent = '🦖 ЕГЭ-Раннер (Дино)';
+    tabsBar.appendChild(dinoTab);
+
+    // 2. Создаем экран игры
+    const dinoPanel = document.createElement('div');
+    dinoPanel.id = 'mg_dino';
+    dinoPanel.className = 'card mg-panel hidden';
+    dinoPanel.style.textAlign = 'center';
+    dinoPanel.innerHTML =
+        '<h4 style="color:var(--cyan);margin-bottom:4px;">🦖 ЕГЭ-Раннер: Прыжок на 100 баллов</h4>' +
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Нажимайте <strong>Пробел</strong>, <strong>↑</strong> или <strong>тапайте по экрану</strong>, чтобы перепрыгивать ловушки ЕГЭ!</p>' +
+        '<canvas id="egeDinoCvs" width="540" height="200" style="width:100%;max-width:540px;background:#030712;border:1px solid var(--border);border-radius:12px;cursor:pointer;touch-action:none;"></canvas>' +
+        '<div style="margin-top:10px;"><button id="startDinoBtn" class="primary">▶ Старт забега</button></div>';
+
+    gamesSec.appendChild(dinoPanel);
+
+    // Обновляем переключение вкладок Игрового клуба с учетом новой 4-й игры
+    gamesSec.querySelectorAll('.mg-tab').forEach(function(btn) {
+        btn.onclick = function() {
+            gamesSec.querySelectorAll('.mg-tab').forEach(function(b) { b.classList.remove('active'); });
+            gamesSec.querySelectorAll('.mg-panel').forEach(function(p) { p.classList.add('hidden'); });
+            btn.classList.add('active');
+            const target = document.getElementById('mg_' + btn.getAttribute('data-mg'));
+            if (target) target.classList.remove('hidden');
+        };
+    });
+
+    // 3. Движок ЕГЭ-Раннера
+    let dinoReq = null;
+    const OBSTACLES_NAMES = Array.of('ОДЗ', '№27', 'Параметр', 'Исключение', 'Дедлайн', 'КИМ');
+
+    function startEgeRunner() {
+        const cvs = document.getElementById('egeDinoCvs');
+        const ctx = cvs.getContext('2d');
+        if (dinoReq) cancelAnimationFrame(dinoReq);
+
+        let py = 140, vy = 0, grounded = true;
+        let speed = 4.2, score = 0, frame = 0, gameOver = false;
+        let best = Number(localStorage.getItem('ege_dino_best') || 0);
+        let obs = Array.of();
+
+        function jump() {
+            if (gameOver) {
+                startEgeRunner();
+                return;
+            }
+            if (grounded) {
+                vy = -10.8;
+                grounded = false;
+            }
+        }
+
+        cvs.onmousedown = jump;
+        cvs.ontouchstart = function(e) { e.preventDefault(); jump(); };
+        window.onkeydown = function(e) {
+            if ((e.code === 'Space' || e.code === 'ArrowUp') && !dinoPanel.classList.contains('hidden')) {
+                e.preventDefault();
+                jump();
+            }
+        };
+
+        function loop() {
+            frame++;
+            ctx.fillStyle = '#030712';
+            ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+            // Линия земли (экзаменационный бланк)
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 172);
+            ctx.lineTo(cvs.width, 172);
+            ctx.stroke();
+
+            // Физика прыжка выпускника
+            py += vy;
+            if (py < 140) {
+                vy += 0.58;
+            } else {
+                py = 140;
+                vy = 0;
+                grounded = true;
+            }
+
+            // Персонаж (Выпускник)
+            ctx.fillStyle = '#34d399';
+            ctx.fillRect(48, py, 26, 32);
+            ctx.font = '20px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🎓', 61, py + 12);
+
+            // Генерация препятствий ЕГЭ
+            if (frame % Math.max(55, Math.floor(115 - speed * 5)) === 0) {
+                const label = OBSTACLES_NAMES.at(Math.floor(Math.random() * OBSTACLES_NAMES.length));
+                obs.push({ x: cvs.width + 20, w: 38, h: 28, label: label });
+            }
+
+            obs.forEach(function(o) {
+                o.x -= speed;
+                ctx.fillStyle = 'rgba(248, 113, 113, 0.25)';
+                ctx.strokeStyle = '#f87171';
+                ctx.lineWidth = 1.5;
+                ctx.fillRect(o.x, 172 - o.h, o.w, o.h);
+                ctx.strokeRect(o.x, 172 - o.h, o.w, o.h);
+
+                ctx.fillStyle = '#fca5a5';
+                ctx.font = 'bold 10px sans-serif';
+                ctx.fillText(o.label, o.x + o.w / 2, 172 - o.h / 2 + 4);
+
+                // Проверка столкновения
+                if (48 + 22 > o.x && 48 + 4 < o.x + o.w && py + 30 > 172 - o.h) {
+                    gameOver = true;
+                }
+            });
+
+            obs = obs.filter(function(o) { return o.x > -50; });
+
+            if (!gameOver) {
+                if (frame % 6 === 0) score++;
+                speed += 0.0015;
+                if (score > best) {
+                    best = score;
+                    localStorage.setItem('ege_dino_best', String(best));
+                }
+            }
+
+            // Счет и рекорд
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 13px monospace';
+            ctx.textAlign = 'right';
+            ctx.fillText('Баллы: ' + score + ' | Рекорд: ' + best, cvs.width - 14, 24);
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(3, 7, 18, 0.85)';
+                ctx.fillRect(0, 0, cvs.width, cvs.height);
+                ctx.fillStyle = '#f87171';
+                ctx.font = 'bold 18px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('ПОПАЛСЯ В ЛОВУШКУ ЕГЭ! СЧЕТ: ' + score, cvs.width / 2, 92);
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = '13px sans-serif';
+                ctx.fillText('Нажмите Пробел или тапните по экрану, чтобы пересдать!', cvs.width / 2, 120);
+                return;
+            }
+
+            dinoReq = requestAnimationFrame(loop);
+        }
+
+        loop();
+    }
+
+    document.getElementById('startDinoBtn').onclick = startEgeRunner;
+})();
+</script>
 </body>
 </html>
