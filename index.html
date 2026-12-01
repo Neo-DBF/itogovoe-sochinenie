@@ -10246,5 +10246,153 @@ button.primary {
     }, true);
 })();
 </script>
+    <script>
+(function() {
+    if (document.getElementById('egeCleanOverlay')) return;
+
+    const ov = document.createElement('div');
+    ov.id = 'egeCleanOverlay';
+    ov.className = 'modal hidden';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,15,0.88);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto;';
+
+    ov.innerHTML =
+        '<div class="card" style="max-width:560px;width:100%;text-align:left;max-height:90dvh;overflow-y:auto;border:1px solid var(--cyan);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px;">' +
+                '<h3 id="egeOvTitle" style="color:var(--cyan);margin:0;">🧮 Калькулятор ЕГЭ</h3>' +
+                '<button id="closeEgeOvBtn" style="padding:4px 10px;">✕ Закрыть</button>' +
+            '</div>' +
+
+            '<!-- Вкладка 1: Перевод баллов + Цели -->' +
+            '<div id="ovTabCalc">' +
+                '<div style="font-size:13px;font-weight:700;color:var(--emerald);margin-bottom:6px;">1. Перевод первичных баллов в 100-балльную шкалу:</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+                    '<select id="ovScSubj" style="flex:1;min-width:170px;">' +
+                        '<option value="50">Русский язык (макс. 50 перв.)</option>' +
+                        '<option value="32">Математика профиль (макс. 32 перв.)</option>' +
+                        '<option value="29">Информатика КЕГЭ (макс. 29 перв.)</option>' +
+                        '<option value="58">Обществознание (макс. 58 перв.)</option>' +
+                        '<option value="45">Физика (макс. 45 перв.)</option>' +
+                        '<option value="42">История (макс. 42 перв.)</option>' +
+                        '<option value="57">Биология (макс. 57 перв.)</option>' +
+                        '<option value="56">Химия (макс. 56 перв.)</option>' +
+                        '<option value="82">Английский язык (макс. 82 перв.)</option>' +
+                    '</select>' +
+                    '<input id="ovScRaw" type="number" min="0" max="82" value="25" style="width:110px;">' +
+                '</div>' +
+                '<div id="ovScRes" style="background:var(--inner);border:1px solid var(--emerald);padding:10px;border-radius:10px;color:var(--emerald);font-weight:700;margin-bottom:14px;">Первичный: 25 из 50 → Тестовый балл ЕГЭ: ~55 из 100</div>' +
+
+                '<div style="font-size:13px;font-weight:700;color:var(--cyan);margin-bottom:6px;">2. Трекер моих целей ЕГЭ:</div>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+                    '<input id="ovGoalSubj" placeholder="Предмет (напр. Информатика)" style="flex:1;min-width:140px;">' +
+                    '<input id="ovGoalVal" type="number" min="40" max="100" value="85" style="width:85px;" title="Цель">' +
+                    '<button id="ovGoalAddBtn" class="primary">+ Цель</button>' +
+                '</div>' +
+                '<div id="ovGoalsBox" style="display:flex;flex-direction:column;gap:6px;"></div>' +
+            '</div>' +
+
+            '<!-- Вкладка 2: Сумма баллов + ИД -->' +
+            '<div id="ovTabSum" class="hidden">' +
+                '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">' +
+                    '<div><div style="font-size:11px;color:var(--muted);">Предмет 1</div><input id="ovS1" type="number" min="0" max="100" value="84"></div>' +
+                    '<div><div style="font-size:11px;color:var(--muted);">Предмет 2</div><input id="ovS2" type="number" min="0" max="100" value="80"></div>' +
+                    '<div><div style="font-size:11px;color:var(--muted);">Предмет 3</div><input id="ovS3" type="number" min="0" max="100" value="86"></div>' +
+                '</div>' +
+                '<div style="background:var(--inner);padding:10px 12px;border-radius:10px;margin-bottom:12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;">' +
+                    '<strong style="color:var(--emerald);">🏅 Индивидуальные достижения (макс. +10 баллов):</strong>' +
+                    '<label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="ov-id" value="5" checked style="width:auto;"> Аттестат с отличием / Медаль (+5 б.)</label>' +
+                    '<label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="ov-id" value="2" checked style="width:auto;"> Значок ГТО (+2 б.)</label>' +
+                    '<label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="ov-id" value="2" style="width:auto;"> Волонтерская книжка (+2 б.)</label>' +
+                    '<label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="ov-id" value="3" style="width:auto;"> Итоговое сочинение / Олимпиада (+3 б.)</label>' +
+                '</div>' +
+                '<div id="ovSumOut" style="background:rgba(56,189,248,0.12);border:1px solid var(--cyan);padding:12px;border-radius:10px;font-size:16px;font-weight:800;color:var(--cyan);">Итоговая сумма: 257 баллов (250 ЕГЭ + 7 ИД)</div>' +
+            '</div>' +
+        '</div>';
+
+    document.body.appendChild(ov);
+    document.getElementById('closeEgeOvBtn').onclick = function() { ov.classList.add('hidden'); };
+    ov.onclick = function(e) { if (e.target === ov) ov.classList.add('hidden'); };
+})();
+</script>
+<script>
+(function() {
+    const ov = document.getElementById('egeCleanOverlay');
+    if (!ov) return;
+
+    // 1. Расчёт перевода баллов
+    function updOvScale() {
+        const max = Number(document.getElementById('ovScSubj').value) || 50;
+        const raw = Math.min(max, Math.max(0, Number(document.getElementById('ovScRaw').value) || 0));
+        const res = raw === max ? 100 : (raw === 0 ? 0 : Math.min(99, Math.round(Math.pow(raw / max, 0.86) * 100)));
+        document.getElementById('ovScRes').textContent = 'Первичный: ' + raw + ' из ' + max + ' → Тестовый балл ЕГЭ: ~' + res + ' из 100';
+    }
+    document.getElementById('ovScSubj').onchange = updOvScale;
+    document.getElementById('ovScRaw').oninput = updOvScale;
+
+    // 2. Трекер целей
+    function drawOvGoals() {
+        const arr = JSON.parse(localStorage.getItem('rf_ege_goals_v2') || '[{"s":"Русский язык","t":85},{"s":"Информатика","t":90}]');
+        const box = document.getElementById('ovGoalsBox');
+        box.innerHTML = arr.map(function(g, i) {
+            return '<div style="display:flex;justify-content:space-between;background:var(--inner);padding:7px 10px;border-radius:8px;font-size:12.5px;">' +
+                '<span>' + g.s + '</span><span>Цель: <strong style="color:var(--emerald);">' + g.t + ' б.</strong> <button data-dg="' + i + '" style="border:none;background:none;color:#f87171;padding:0 4px;">✕</button></span>' +
+            '</div>';
+        }).join('');
+        box.querySelectorAll('button').forEach(function(b) {
+            b.onclick = function() {
+                arr.splice(Number(b.getAttribute('data-dg')), 1);
+                localStorage.setItem('rf_ege_goals_v2', JSON.stringify(arr));
+                drawOvGoals();
+            };
+        });
+    }
+    document.getElementById('ovGoalAddBtn').onclick = function() {
+        const s = document.getElementById('ovGoalSubj').value.trim();
+        const t = Number(document.getElementById('ovGoalVal').value) || 85;
+        if (!s) return;
+        const arr = JSON.parse(localStorage.getItem('rf_ege_goals_v2') || '[]');
+        arr.push({ s: s, t: t });
+        localStorage.setItem('rf_ege_goals_v2', JSON.stringify(arr));
+        document.getElementById('ovGoalSubj').value = '';
+        drawOvGoals();
+    };
+    drawOvGoals();
+
+    // 3. Расчёт суммы баллов + ИД
+    function updOvSum() {
+        const a = Math.min(100, Math.max(0, Number(document.getElementById('ovS1').value) || 0));
+        const b = Math.min(100, Math.max(0, Number(document.getElementById('ovS2').value) || 0));
+        const c = Math.min(100, Math.max(0, Number(document.getElementById('ovS3').value) || 0));
+        let idRaw = 0;
+        ov.querySelectorAll('.ov-id:checked').forEach(function(ch) { idRaw += Number(ch.value); });
+        const bonus = Math.min(10, idRaw);
+        document.getElementById('ovSumOut').textContent = 'Итоговая сумма: ' + (a + b + c + bonus) + ' баллов (' + (a + b + c) + ' ЕГЭ + ' + bonus + ' ИД)';
+    }
+    Array.of('ovS1', 'ovS2', 'ovS3').forEach(function(id) { document.getElementById(id).oninput = updOvSum; });
+    ov.querySelectorAll('.ov-id').forEach(function(ch) { ch.onchange = updOvSum; });
+
+    // 4. Перехватываем клик по кнопкам меню и открываем модальное окно поверх экрана
+    window.addEventListener('click', function(e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const txt = btn.textContent.trim();
+
+        if (txt.includes('Калькулятор баллов и цели')) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            const nav = document.getElementById('cleanShelvesModal'); if (nav) nav.classList.add('hidden');
+            document.getElementById('egeOvTitle').textContent = '🧮 Калькулятор баллов и цели ЕГЭ';
+            document.getElementById('ovTabCalc').classList.remove('hidden');
+            document.getElementById('ovTabSum').classList.add('hidden');
+            ov.classList.remove('hidden');
+        } else if (txt.includes('Сумма баллов + ИД')) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            const nav = document.getElementById('cleanShelvesModal'); if (nav) nav.classList.add('hidden');
+            document.getElementById('egeOvTitle').textContent = '📊 Сумма баллов ЕГЭ + ИД';
+            document.getElementById('ovTabCalc').classList.add('hidden');
+            document.getElementById('ovTabSum').classList.remove('hidden');
+            ov.classList.remove('hidden');
+        }
+    }, true);
+})();
+</script>
 </body>
 </html>
