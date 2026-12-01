@@ -121,7 +121,7 @@
     </div></div>
 
     <div class="bar" style="font-size:13px;">
-        <div>Автор: <strong>Борисов Данил Дмитриевич</strong> (11 кл.) • <a href="https://github.com" target="_blank" style="color:var(--cyan)">GitHub: Neo-DBF</a> • <a href="mailto:borisov.danil678@gmail.com" style="color:var(--cyan)">borisov.danil678@gmail.com</a></div>
+        <div>Автор: <strong>Борисов Данил Дмитриевич</strong> (11 кл.) • <a href="https://github.com" target="_blank" style="color:var(--cyan)">GitHub: Neo-DBF</a></div>
         <button id="admOpen">Админ-панель</button>
     </div>
 </div>
@@ -470,6 +470,228 @@ setInterval(tick, 1000);
                 '<div>• <strong>К3 (Композиция):</strong> ' + ok(k3) + ' — абзацев: ' + paras + ' (нужно от 3)</div>' +
                 '<div>• <strong>К4 (Речь):</strong> ' + ok(k4) + ' — разнообразие слов: ' + Math.round(ratio * 100) + '%</div>' +
                 '<div>• <strong>К5 (Грамотность):</strong> ' + ok(k5) + ' — грубых ошибок: ' + errs + '</div>';
+        };
+    }
+})();
+</script>
+    <script>
+(function() {
+    const admBody = document.getElementById('admBody');
+    if (!admBody) return;
+
+    // Добавляем блок редактирования чеклиста в админку
+    const block = document.createElement('div');
+    block.innerHTML =
+        '<hr style="margin:12px 0;border-color:var(--border);">' +
+        '<h4 style="margin-bottom:6px;">Редактор чеклиста</h4>' +
+        '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
+            '<input id="newChkInp" placeholder="Новый пункт чеклиста..." style="flex:1;">' +
+            '<button class="primary" id="addChkBtn">+</button>' +
+        '</div>' +
+        '<div id="admChkBox" style="display:flex;flex-direction:column;gap:5px;max-height:160px;overflow-y:auto;"></div>';
+    admBody.appendChild(block);
+
+    const defItems = [
+        'Паспорт без обложки',
+        '2–3 черные гелевые ручки',
+        'Вода без газа и перекус',
+        'Лекарства (при необходимости)',
+        'Обычные наручные часы',
+        'Оставить телефон дома / в штабе'
+    ];
+
+    function getItems() {
+        const saved = localStorage.getItem('rf_custom_chk_list');
+        return saved ? JSON.parse(saved) : defItems.slice();
+    }
+
+    function saveItems(list) {
+        localStorage.setItem('rf_custom_chk_list', JSON.stringify(list));
+        renderBoth();
+    }
+
+    function renderBoth() {
+        const list = getItems();
+        const st = JSON.parse(localStorage.getItem('chk') || '{}');
+        let done = 0;
+
+        // Обновляем основной чеклист на странице
+        const cGrid = document.getElementById('cGrid');
+        if (cGrid) {
+            cGrid.innerHTML = list.map(function(txt, i) {
+                const isDone = Boolean(Reflect.get(st, String(i)));
+                if (isDone) done++;
+                return '<div class="item ' + (isDone ? 'done' : '') + '" data-idx="' + i + '">' + (isDone ? '✓ ' : '☐ ') + txt + '</div>';
+            }).join('');
+
+            cGrid.querySelectorAll('.item').forEach(function(el) {
+                el.onclick = function() {
+                    const idx = el.getAttribute('data-idx');
+                    const cur = JSON.parse(localStorage.getItem('chk') || '{}');
+                    Reflect.set(cur, idx, !Reflect.get(cur, idx));
+                    localStorage.setItem('chk', JSON.stringify(cur));
+                    renderBoth();
+                };
+            });
+        }
+
+        const cCount = document.getElementById('cCount');
+        if (cCount) cCount.textContent = done + '/' + list.length;
+
+        // Обновляем список в админ-панели с кнопками удаления
+        const admBox = document.getElementById('admChkBox');
+        if (admBox) {
+            admBox.innerHTML = list.map(function(txt, i) {
+                return '<div style="display:flex;justify-content:space-between;align-items:center;background:var(--inner);padding:6px 10px;border-radius:8px;font-size:13px;">' +
+                    '<span>' + txt + '</span>' +
+                    '<button data-del="' + i + '" style="padding:2px 8px;color:#f87171;border:none;background:none;">✕</button>' +
+                '</div>';
+            }).join('');
+
+            admBox.querySelectorAll('button').forEach(function(btn) {
+                btn.onclick = function() {
+                    const arr = getItems();
+                    arr.splice(Number(btn.getAttribute('data-del')), 1);
+                    saveItems(arr);
+                };
+            });
+        }
+    }
+
+    document.getElementById('addChkBtn').onclick = function() {
+        const inp = document.getElementById('newChkInp');
+        const val = inp.value.trim();
+        if (!val) return;
+        const arr = getItems();
+        arr.push(val);
+        inp.value = '';
+        saveItems(arr);
+    };
+
+    renderBoth();
+})();
+</script>
+    <script>
+(function() {
+    const vTimer = document.getElementById('vTimer');
+    if (!vTimer) return;
+
+    const plan = [
+        { time: '10:00 — 10:15', dur: '15 мин', title: 'Выбор темы и анализ', desc: 'Прочитайте все 6 тем, выберите ту, к которой сразу вспоминаются 2 книги и четкий тезис.' },
+        { time: '10:15 — 10:40', dur: '25 мин', title: 'План и тезис', desc: 'Сформулируйте ответ на вопрос темы (тезис) и набросайте микровыводы для каждого аргумента.' },
+        { time: '10:40 — 12:40', dur: '2 часа', title: 'Написание черновика', desc: 'Пишите текст с запасом по объему (оптимально 330–400 слов), следите за связками между абзацами.' },
+        { time: '12:40 — 13:05', dur: '25 мин', title: 'Проверка и подсчет слов', desc: 'Пересчитайте слова (минимум 250), проверьте орфографию и логику вывода.' },
+        { time: '13:05 — 13:55', dur: '50 мин', title: 'Переписывание в бланк', desc: 'Аккуратно перенесите текст в бланк записи разборчивым почерком без спешки.' }
+    ];
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.cssText = 'margin-top:14px;text-align:left;';
+    card.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+            '<h3>Тайм-менеджмент экзамена</h3>' +
+            '<span style="color:var(--cyan);font-weight:700;font-size:13px;">Всего: 3 ч 55 мин</span>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:8px;">' +
+            plan.map(function(p) {
+                return '<div class="item" style="cursor:default;">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                        '<strong style="color:var(--cyan);font-size:14px;">' + p.time + ' • ' + p.title + '</strong>' +
+                        '<span style="font-size:12px;color:var(--muted);background:var(--glass);padding:2px 8px;border-radius:8px;">' + p.dur + '</span>' +
+                    '</div>' +
+                    '<div style="font-size:13px;color:var(--muted);">' + p.desc + '</div>' +
+                '</div>';
+            }).join('') +
+        '</div>';
+
+    vTimer.appendChild(card);
+})();
+</script>
+    <script>
+(function() {
+    // 1. ЗВУК ДЛЯ КОНЦЕНТРАЦИИ (МЯГКИЙ ШУМ ДОЖДЯ / ВЕТРА ЧЕРЕЗ WEB AUDIO)
+    const topBar = document.querySelector('.bar');
+    if (topBar) {
+        const zenBtn = document.createElement('button');
+        zenBtn.textContent = 'Звук: Выкл';
+        let audioCtx = null, noiseNode = null, isPlaying = false;
+
+        zenBtn.onclick = function() {
+            if (!isPlaying) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AC();
+                const bufSize = audioCtx.sampleRate * 2;
+                const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+                const data = buf.getChannelData(0);
+                let b0 = 0, b1 = 0, b2 = 0;
+                for (let i = 0; i < bufSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.99765 * b0 + white * 0.0990460;
+                    b1 = 0.96300 * b1 + white * 0.2965164;
+                    b2 = 0.57000 * b2 + white * 1.0526913;
+                    data.fill((b0 + b1 + b2 + white * 0.1848) * 0.025, i, i + 1);
+                }
+                noiseNode = audioCtx.createBufferSource();
+                noiseNode.buffer = buf;
+                noiseNode.loop = true;
+                noiseNode.connect(audioCtx.destination);
+                noiseNode.start();
+                isPlaying = true;
+                zenBtn.textContent = 'Звук: Дождь';
+                zenBtn.classList.add('active');
+            } else {
+                if (noiseNode) noiseNode.stop();
+                if (audioCtx) audioCtx.close();
+                isPlaying = false;
+                zenBtn.textContent = 'Звук: Выкл';
+                zenBtn.classList.remove('active');
+            }
+        };
+        topBar.appendChild(zenBtn);
+    }
+
+    // 2. «БИЛЕТ УДАЧИ» С ЦИТАТАМИ КЛАССИКОВ
+    const mCard = document.getElementById('mCard');
+    if (mCard) {
+        const quotes = Array.of(
+            '«Береги честь смолоду.» — А. С. Пушкин • У тебя всё получится, главное — спокойствие!',
+            '«Чтобы жить честно, надо рваться, путаться, биться, ошибаться...» — Л. Н. Толстой • Пиши искренне, и аргументы сами сложатся в текст.',
+            '«Человек есть тайна. Её надо разгадать...» — Ф. М. Достоевский • Тебе попадется именно та тема, к которой ты готов.',
+            '«В человеке всё должно быть прекрасно: и лицо, и одежда, и душа, и мысли.» — А. П. Чехов • Сделай глубокий вдох — ты всё знаешь.',
+            '«Рукописи не горят.» — М. А. Булгаков • Твое сочинение точно принесет уверенный зачет!'
+        );
+        const ticketBox = document.createElement('div');
+        ticketBox.style.cssText = 'margin-top:16px;padding-top:14px;border-top:1px solid var(--border);';
+        ticketBox.innerHTML =
+            '<button id="luckBtn" class="primary" style="font-size:13px;">Вытянуть билет удачи</button>' +
+            '<div id="luckText" class="hidden" style="margin-top:10px;padding:10px 14px;background:var(--inner);border-radius:12px;font-size:13px;color:var(--cyan);"></div>';
+        mCard.appendChild(ticketBox);
+
+        document.getElementById('luckBtn').onclick = function() {
+            const box = document.getElementById('luckText');
+            box.classList.remove('hidden');
+            box.textContent = quotes.at(Math.floor(Math.random() * quotes.length));
+        };
+    }
+
+    // 3. КОНСТРУКТОР СКЕЛЕТА СОЧИНЕНИЯ ВО ВКЛАДКЕ «ЧЕРНОВИК»
+    const rndTop = document.getElementById('rndTop');
+    const txtArea = document.getElementById('txtArea');
+    if (rndTop && txtArea) {
+        const tplBtn = document.createElement('button');
+        tplBtn.textContent = 'Вставить скелет (4 абзаца)';
+        tplBtn.style.marginLeft = '8px';
+        tplBtn.style.marginBottom = '8px';
+        rndTop.insertAdjacentElement('afterend', tplBtn);
+
+        tplBtn.onclick = function() {
+            if (txtArea.value.trim().length > 20 && !confirm('Заменить текущий текст в черновике на шаблон?')) return;
+            txtArea.value =
+                'Каждый человек рано или поздно задумывается над вопросом о том, [перефразируйте вопрос темы]. На мой взгляд, [ваш главный тезис — четкий ответ на вопрос темы]. Доказать эту мысль можно на примерах из художественной литературы.\n\n' +
+                'Обратимся к произведению [Автор «Название»]. Главный герой, [Имя], оказывается в непростой ситуации: [краткий пересказ эпизода без воды]. Этот поступок показывает, что [микровывод — как этот пример доказывает ваш тезис].\n\n' +
+                'Другой яркий пример можно найти на страницах книги [Автор «Название»]. Автор изображает [Имя героя], который [описание поступка или выбора]. На примере этого персонажа мы убеждаемся, что [второй микровывод].\n\n' +
+                'Подводя итог сказанному, хочется еще раз подчеркнуть: [обобщение вашего тезиса другими словами]. Именно от выбора самого человека зависит его жизненный путь.';
+            txtArea.dispatchEvent(new Event('input'));
         };
     }
 })();
