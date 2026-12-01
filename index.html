@@ -10394,5 +10394,250 @@ button.primary {
     }, true);
 })();
 </script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    document.querySelectorAll('#vEgeFullSchedule').forEach(function(el) { el.remove(); });
+
+    const EGE_SCHEDULE = Array.of(
+        { subj: '🏛 История', date: '24 мая 2027', m: 4, d: 24, dur: '3 ч 30 мин' },
+        { subj: '🧬 Биология', date: '24 мая 2027', m: 4, d: 24, dur: '3 ч 55 мин' },
+        { subj: '⚗️ Химия', date: '24 мая 2027', m: 4, d: 24, dur: '3 ч 30 мин' },
+        { subj: '✒️ Русский язык (Обязательный)', date: '28 мая 2027', m: 4, d: 28, dur: '3 ч 30 мин' },
+        { subj: '📐 Математика (База и Профиль)', date: '31 мая 2027', m: 4, d: 31, dur: '3 ч 55 мин' },
+        { subj: '⚖️ Обществознание', date: '4 июня 2027', m: 5, d: 4, dur: '3 ч 30 мин' },
+        { subj: '⚡ Физика', date: '4 июня 2027', m: 5, d: 4, dur: '3 ч 55 мин' },
+        { subj: '📚 Литература', date: '8 июня 2027', m: 5, d: 8, dur: '3 ч 55 мин' },
+        { subj: '🌍 География', date: '8 июня 2027', m: 5, d: 8, dur: '3 ч 00 мин' },
+        { subj: '🇬🇧 Иностранный язык (Письменная)', date: '8 июня 2027', m: 5, d: 8, dur: '3 ч 10 мин' },
+        { subj: '🐍 Информатика (КЕГЭ)', date: '11 июня 2027', m: 5, d: 11, dur: '3 ч 55 мин' },
+        { subj: '🗣️ Иностранный язык (Устная)', date: '11 июня 2027', m: 5, d: 11, dur: '17 мин' }
+    );
+
+    const schedSec = document.createElement('div');
+    schedSec.id = 'vEgeFullSchedule';
+    schedSec.className = 'view hidden';
+    schedSec.innerHTML =
+        '<div class="card" style="text-align:left;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
+                '<h3 style="color:var(--cyan);margin:0;">📅 Большая таблица расписания и таймеров ЕГЭ 2027</h3>' +
+                '<span id="schedTzBadge" class="pill" style="margin:0;border-color:var(--emerald);color:var(--emerald);">UTC+4 • Старт в 10:00</span>' +
+            '</div>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Обратный отсчет в реальном времени до 10:00 по выбранному региону для каждого экзамена основного периода:</p>' +
+            '<div id="egeFullTableBody" style="display:flex;flex-direction:column;gap:8px;"></div>' +
+        '</div>';
+
+    wrap.insertBefore(schedSec, wrap.lastElementChild);
+
+    function renderFullEgeTable() {
+        const tzSel = document.getElementById('tzSelect') || document.getElementById('tzSel');
+        const tz = tzSel ? (Number(tzSel.value) || 4) : 4;
+        const badge = document.getElementById('schedTzBadge');
+        if (badge) badge.textContent = 'UTC+' + tz + ' • Старт в 10:00';
+
+        const box = document.getElementById('egeFullTableBody');
+        if (!box) return;
+
+        box.innerHTML = EGE_SCHEDULE.map(function(ex) {
+            const targetUtc = Date.UTC(2027, ex.m, ex.d, 10 - tz, 0, 0);
+            const diff = targetUtc - Date.now();
+            const days = Math.max(0, Math.floor(diff / 86400000));
+            const hrs = Math.max(0, Math.floor((diff % 86400000) / 3600000));
+            const mins = Math.max(0, Math.floor((diff % 3600000) / 60000));
+            const secs = Math.max(0, Math.floor((diff % 60000) / 1000));
+
+            return '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:var(--inner);border:1px solid var(--border);padding:10px 14px;border-radius:12px;">' +
+                '<div>' +
+                    '<div style="font-weight:800;font-size:14px;color:var(--text);">' + ex.subj + '</div>' +
+                    '<div style="font-size:12px;color:var(--muted);">Дата: <strong>' + ex.date + '</strong> • Длительность: ' + ex.dur + '</div>' +
+                '</div>' +
+                '<div style="font-family:monospace;font-size:14px;font-weight:800;color:var(--emerald);background:rgba(52,211,153,0.1);padding:6px 10px;border-radius:8px;">' +
+                    days + ' дн. ' + String(hrs).padStart(2, '0') + ':' + String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0') +
+                '</div>' +
+            '</div>';
+        }).join('');
+    }
+
+    setInterval(function() {
+        if (!schedSec.classList.contains('hidden')) renderFullEgeTable();
+    }, 1000);
+
+    // Добавляем кнопку «📅 Таблица времени до ЕГЭ» в полочку «🎓 ЕГЭ 2027» меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                const navBox = document.querySelector('#cleanShelvesModal > div');
+                if (!navBox || navBox.querySelector('[data-sched-btn="1"]')) return;
+                const shelves = navBox.querySelectorAll('div > div:nth-child(2)');
+                const egeShelf = shelves.length > 1 ? shelves.item(1) : null;
+                if (egeShelf) {
+                    const b = document.createElement('button');
+                    b.setAttribute('data-sched-btn', '1');
+                    b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);color:var(--emerald);';
+                    b.textContent = '📅 Таблица времени до ЕГЭ';
+                    b.onclick = function() {
+                        const modal = document.getElementById('cleanShelvesModal');
+                        if (modal) modal.classList.add('hidden');
+                        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+                        const ve = document.getElementById('vEge'); if (ve) ve.classList.add('hidden');
+                        schedSec.classList.remove('hidden');
+                        renderFullEgeTable();
+                        window.scrollTo(0, 0);
+                    };
+                    egeShelf.insertBefore(b, egeShelf.firstChild);
+                }
+            }, 240);
+        });
+    }
+})();
+</script>
+    <script>
+(function() {
+    // 1. Восстанавливаем сохраненные правки текста при загрузке страницы
+    function applySavedGodEdits() {
+        const saved = JSON.parse(localStorage.getItem('rf_god_edits_v1') || '{}');
+        Object.keys(saved).forEach(function(key) {
+            const el = document.querySelector('[data-god-id="' + key + '"]');
+            if (el) el.innerHTML = Reflect.get(saved, key);
+        });
+    }
+
+    // Размечаем уникальными ключами все заголовки, тексты и кнопки разделов
+    function indexEditableElements() {
+        let counter = 1;
+        document.querySelectorAll('h1, h2, h3, h4, p, .card strong, .shelf-head span:first-child, .shelf-body button').forEach(function(el) {
+            if (!el.getAttribute('data-god-id')) {
+                el.setAttribute('data-god-id', 'g_' + counter++);
+            }
+        });
+        applySavedGodEdits();
+    }
+
+    indexEditableElements();
+    const burger = document.getElementById('burgerMenuBtn');
+    if (burger) {
+        burger.addEventListener('click', function() {
+            setTimeout(indexEditableElements, 280);
+        });
+    }
+
+    // 2. Создаем плавающую панель управления Режимом Бога
+    const godBar = document.createElement('div');
+    godBar.id = 'godModeBar';
+    godBar.className = 'hidden';
+    godBar.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:999999;background:#020617;border:2px solid #facc15;border-radius:14px;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 35px rgba(0,0,0,0.85);';
+    godBar.innerHTML =
+        '<span style="color:#facc15;font-weight:800;font-size:12.5px;">👑 РЕЖИМ БОГА АКТИВЕН (Кликните на любой текст или раздел)</span>' +
+        '<button id="saveGodBtn" class="primary" style="font-size:12px;padding:5px 10px;">💾 Сохранить</button>' +
+        '<button id="resetGodBtn" style="font-size:12px;padding:5px 10px;border-color:#f87171;color:#fca5a5;">↩ Сбросить</button>' +
+        '<button id="exitGodBtn" style="font-size:12px;padding:5px 10px;">✕ Выйти</button>';
+    document.body.appendChild(godBar);
+
+    let godActive = false;
+
+    window.toggleGodMode = function(enable) {
+        godActive = enable;
+        indexEditableElements();
+        godBar.classList.toggle('hidden', !enable);
+
+        document.querySelectorAll('[data-god-id]').forEach(function(el) {
+            el.contentEditable = enable ? 'true' : 'false';
+            el.style.outline = enable ? '1px dashed rgba(250, 204, 21, 0.55)' : '';
+            el.style.cursor = enable ? 'text' : '';
+        });
+    };
+
+    // Блокируем переход по кнопкам меню в Режиме Бога, чтобы можно было спокойно менять их названия
+    document.addEventListener('click', function(e) {
+        if (!godActive) return;
+        if (e.target.closest('#godModeBar') || e.target.id === 'burgerMenuBtn') return;
+        const editable = e.target.closest('[data-god-id]');
+        if (editable) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            editable.focus();
+        }
+    }, true);
+
+    document.getElementById('saveGodBtn').onclick = function() {
+        const map = JSON.parse(localStorage.getItem('rf_god_edits_v1') || '{}');
+        document.querySelectorAll('[data-god-id]').forEach(function(el) {
+            Reflect.set(map, el.getAttribute('data-god-id'), el.innerHTML);
+        });
+        localStorage.setItem('rf_god_edits_v1', JSON.stringify(map));
+        alert('✅ Все изменения названий разделов и текстов сохранены!');
+    };
+
+    document.getElementById('resetGodBtn').onclick = function() {
+        if (confirm('Вернуть все тексты и названия разделов к исходным?')) {
+            localStorage.removeItem('rf_god_edits_v1');
+            location.reload();
+        }
+    };
+
+    document.getElementById('exitGodBtn').onclick = function() {
+        window.toggleGodMode(false);
+    };
+
+    // 3. Встраиваем кнопку запуска Режима Бога внутрь Админ-панели при её открытии
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.textContent.includes('Админ') || btn.textContent.includes('Войти в панель')) {
+            setTimeout(function() {
+                const admModal = document.getElementById('admModal') || Array.from(document.querySelectorAll('.modal, .card')).find(function(m) {
+                    return !m.classList.contains('hidden') && m.textContent.includes('Админ');
+                });
+                if (admModal && !admModal.querySelector('#launchGodBtn')) {
+                    const gBtn = document.createElement('button');
+                    gBtn.id = 'launchGodBtn';
+                    gBtn.style.cssText = 'width:100%;margin-top:10px;background:linear-gradient(135deg,#facc15,#f59e0b);color:#030712;font-weight:800;border:none;padding:10px;';
+                    gBtn.textContent = '👑 Включить Режим Бога (Редактировать любые тексты и названия разделов)';
+                    gBtn.onclick = function() {
+                        if (admModal.classList.contains('modal')) admModal.classList.add('hidden');
+                        window.toggleGodMode(true);
+                    };
+                    const targetCard = admModal.querySelector('.card') || admModal;
+                    targetCard.appendChild(gBtn);
+                }
+            }, 120);
+        }
+    });
+})();
+</script>
+    <script>
+(function() {
+    const bar = document.getElementById('godModeBar');
+    if (!bar) return;
+
+    const expBtn = document.createElement('button');
+    expBtn.style.cssText = 'font-size:12px;padding:5px 10px;border-color:var(--cyan);color:var(--cyan);';
+    expBtn.textContent = '📦 Код для GitHub';
+    expBtn.onclick = function() {
+        const map = {};
+        document.querySelectorAll('[data-god-id]').forEach(function(el) {
+            Reflect.set(map, el.getAttribute('data-god-id'), el.innerHTML);
+        });
+        const snippet = '<script>window.GLOBAL_GOD_PATCH=' + JSON.stringify(map) + ';</' + 'script>';
+        if (navigator.clipboard) navigator.clipboard.writeText(snippet);
+        alert('📦 Готовый код скопирован в буфер обмена!\n\nВставьте его перед </body> в index.html на GitHub и нажмите Commit changes — изменения увидят все пользователи сайта.');
+    };
+
+    bar.insertBefore(expBtn, document.getElementById('exitGodBtn'));
+
+    // Применяем глобальный патч для всех посетителей, если он вставлен в код
+    if (window.GLOBAL_GOD_PATCH) {
+        setTimeout(function() {
+            Object.keys(window.GLOBAL_GOD_PATCH).forEach(function(k) {
+                const el = document.querySelector('[data-god-id="' + k + '"]');
+                if (el) el.innerHTML = Reflect.get(window.GLOBAL_GOD_PATCH, k);
+            });
+        }, 350);
+    }
+})();
+</script>
 </body>
 </html>
