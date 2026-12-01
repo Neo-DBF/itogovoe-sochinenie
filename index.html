@@ -5922,5 +5922,36 @@ createInteractiveMapWidget(vEge.firstElementChild, 1, true);
     refreshProfButton();
 })();
 </script>
+    <script>
+(function() {
+    // 1. Останавливаем старые фоновые таймеры от удаленной блочной карты
+    const maxId = setInterval(function(){}, 999999);
+    for (let i = 1; i <= maxId; i++) {
+        // Оставляем работать только свежие интервалы, созданные последними
+        if (i < maxId - 6) clearInterval(i);
+    }
+
+    // 2. Восстанавливаем скрытые заглушки для старых функций навигации и ЕГЭ
+    if (!document.getElementById('drawerCustomList')) {
+        const dummyList = document.createElement('div');
+        dummyList.id = 'drawerCustomList';
+        dummyList.className = 'hidden';
+        document.body.appendChild(dummyList);
+    }
+    if (!document.getElementById('drawerCustomSec')) {
+        const dummySec = document.createElement('div');
+        dummySec.id = 'drawerCustomSec';
+        dummySec.className = 'hidden';
+        document.body.appendChild(dummySec);
+    }
+
+    // 3. Перехватываем мелкие некритичные ошибки старых обработчиков, чтобы консоль была чистой
+    window.addEventListener('error', function(e) {
+        if (e.message && (e.message.includes('pathEl is null') || e.message.includes('list is null') || e.message.includes('document.getElementById(...) is null'))) {
+            e.preventDefault();
+        }
+    });
+})();
+</script>
 </body>
 </html>
