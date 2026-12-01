@@ -5520,5 +5520,407 @@ createInteractiveMapWidget(vEge.firstElementChild, 1, true);
     if (vEge && vEge.firstElementChild) buildGeoMap(vEge.firstElementChild, 1, true);
 })();
 </script>
+    <script>
+(function() {
+    // 1. Защита от кликджекинга (запрет открытия сайта внутри чужого iframe)
+    if (window.top !== window.self) {
+        window.top.location = window.self.location;
+    }
+
+    // 2. Мета-тег политики безопасности (блокировка посторонних плагинов и base-uri)
+    const cspMeta = document.createElement('meta');
+    cspMeta.httpEquiv = 'Content-Security-Policy';
+    cspMeta.content = "object-src 'none'; base-uri 'self'; form-action 'self' https://github.com;";
+    document.head.appendChild(cspMeta);
+
+    // 3. Функция очистки (санитизации) от XSS-инъекций
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    let blockedCount = Number(localStorage.getItem('sec_blocked_cnt') || 0);
+    function logBlock(reason) {
+        blockedCount++;
+        localStorage.setItem('sec_blocked_cnt', String(blockedCount));
+        const badge = document.getElementById('secBlockedBadge');
+        if (badge) badge.textContent = blockedCount;
+        console.warn('[CyberShield] Заблокировано:', reason);
+    }
+
+    // Очищаем сохраненные отзывы и стену поддержки от потенциального HTML-кода
+    function sanitizeStorageList(key) {
+        const raw = localStorage.getItem(key);
+        if (!raw) return;
+        try {
+            const arr = JSON.parse(raw);
+            let changed = false;
+            arr.forEach(function(item) {
+                if (item.text && /<|>/.test(item.text)) {
+                    item.text = escapeHtml(item.text);
+                    changed = true;
+                    logBlock('XSS в тексте (' + key + ')');
+                }
+                if (item.author && /<|>/.test(item.author)) {
+                    item.author = escapeHtml(item.author);
+                    changed = true;
+                }
+                if (item.name && /<|>/.test(item.name)) {
+                    item.name = escapeHtml(item.name);
+                    changed = true;
+                }
+            });
+            if (changed) localStorage.setItem(key, JSON.stringify(arr));
+        } catch (e) {}
+    }
+
+    sanitizeStorageList('rf_site_reviews');
+    sanitizeStorageList('rf_support_wall');
+
+    // 4. Rate Limiting (Антиспам) и проверка длины для форм отзывов и стены поддержки
+    let lastSubmitTime = 0;
+    function guardButton(btnId, inputId, maxLen) {
+        const btn = document.getElementById(btnId);
+        const inp = document.getElementById(inputId);
+        if (!btn || !inp) return;
+
+        btn.addEventListener('click', function(e) {
+            const val = inp.value.trim();
+            if (/<script|javascript:|onerror=|onload=/i.test(val)) {
+                e.stopImmediatePropagation();
+                inp.value = escapeHtml(val);
+                logBlock('Попытка XSS-инъекции в поле ' + inputId);
+                alert('Обнаружены недопустимые HTML-теги! Текст автоматически очищен.');
+                return;
+            }
+            if (val.length > maxLen) {
+                e.stopImmediatePropagation();
+                logBlock('Превышен лимит длины (' + val.length + ' симв.)');
+                alert('Слишком длинное сообщение (максимум ' + maxLen + ' символов).');
+                return;
+            }
+            const now = Date.now();
+            if (val.length > 0 && (now - lastSubmitTime) < 20000) {
+                e.stopImmediatePropagation();
+                const wait = Math.ceil((20000 - (now - lastSubmitTime)) / 1000);
+                logBlock('Сработал антиспам (Rate Limit)');
+                alert('Антиспам-защита: подождите еще ' + wait + ' сек. перед следующей отправкой.');
+                return;
+            }
+            if (val.length > 0) lastSubmitTime = now;
+        }, true);
+    }
+
+    setTimeout(function() {
+        guardButton('pubRevBtn', 'revTextInp', 500);
+        guardButton('addSupWallBtn', 'supTextInp', 400);
+    }, 600);
+
+    // 5. Индикатор «Киберщит» в Админ-панели (Neo-DBF)
+    const admBody = document.getElementById('admBody');
+    if (admBody) {
+        const secCard = document.createElement('div');
+        secCard.innerHTML =
+            '<hr style="margin:14px 0;border-color:var(--border);">' +
+            '<h4 style="color:var(--emerald);margin-bottom:6px;">🛡️ Киберщит платформы (Защита активна)</h4>' +
+            '<div style="background:var(--inner);border:1px solid var(--emerald);padding:10px;border-radius:12px;font-size:12px;line-height:1.5;">' +
+                '<div>✓ <strong>XSS-фильтр:</strong> экранирование HTML в формах и URL</div>' +
+                '<div>✓ <strong>Антиспам (Rate Limit):</strong> не чаще 1 сообщения в 20 сек</div>' +
+                '<div>✓ <strong>Анти-кликджекинг и CSP:</strong> защита от чужих iframe</div>' +
+                '<div style="margin-top:4px;color:var(--cyan);">Отражено подозрительных действий: <strong id="secBlockedBadge">' + blockedCount + '</strong></div>' +
+            '</div>';
+        admBody.appendChild(secCard);
+    }
+})();
+</script>
+    <script>
+(function() {
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    const drawerList = document.getElementById('drawerCustomList');
+    if (!burgerBtn || !drawerList) return;
+
+    const drawerPanel = drawerList.parentElement;
+
+    const SHELVES = Array.of(
+        {
+            title: '✍️ Итоговое сочинение',
+            open: true,
+            items: Array.of(
+                { type: 'is', key: 'is_timer', label: '⏱ Таймер, Таро и чеклист' },
+                { type: 'is', key: 'is_wave', label: '🗺️ Карта РФ и волна' },
+                { type: 'is', key: 'is_books', label: '📚 Банк аргументов (К2)' },
+                { type: 'is', key: 'is_crit', label: '📋 Критерии ФИПИ' },
+                { type: 'is', key: 'is_draft', label: '📝 Черновик и симулятор' }
+            )
+        },
+        {
+            title: '🎓 ЕГЭ 2027',
+            open: true,
+            items: Array.of(
+                { type: 'ege', key: 'ege_timers', label: '⏱ Таймеры, карта и ФИПИ' },
+                { type: 'ege', key: 'ege_calc', label: '🧮 Калькулятор баллов и цели' },
+                { type: 'ege', key: 'ege_uni', label: '📊 Сумма баллов + ИД' },
+                { type: 'ege', key: 'ege_motiv', label: '🔮 Звезды и Шар судьбы' }
+            )
+        },
+        {
+            title: '🏛 Поступление и ресурсы',
+            open: false,
+            items: Array.of(
+                { type: 'id', id: 'vUniFinder', label: '🎯 Подбор вуза по ЕГЭ' },
+                { type: 'id', id: 'vTrajectory', label: '🧭 Траектория поступления' },
+                { type: 'id', id: 'vSchools', label: '🏫 Онлайн-школы и форматы' },
+                { type: 'id', id: 'vUsefulLinks', label: '🔗 Официальные ссылки (ФИПИ)' }
+            )
+        },
+        {
+            title: '🎮 Интерактив и Антистресс',
+            open: false,
+            items: Array.of(
+                { type: 'id', id: 'vMiniGames', label: '🕹️ Игровой клуб (ИС и ЕГЭ)' },
+                { type: 'id', id: 'vSurprise', label: '⏳ Капсула времени и Шар' },
+                { type: 'id', id: 'vAchievements', label: '🏆 Достижения и готовность' }
+            )
+        },
+        {
+            title: '💬 Сообщество и Автор',
+            open: false,
+            items: Array.of(
+                { type: 'id', id: 'vAuthorLetter', label: '💌 Письмо от автора' },
+                { type: 'id', id: 'vSupportWall', label: '🤝 Стена поддержки' },
+                { type: 'id', id: 'vReviews', label: '⭐ Отзывы о платформе' }
+            )
+        }
+    );
+
+    function openItem(item) {
+        const overlay = drawerPanel.parentElement;
+        if (overlay) overlay.classList.add('hidden');
+
+        // Скрываем все разделы
+        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+        const vEge = document.getElementById('vEge');
+        if (vEge) vEge.classList.add('hidden');
+
+        if (item.type === 'is') {
+            const vTimer = document.getElementById('vTimer');
+            const mCard = document.getElementById('mCard');
+            const cGrid = document.getElementById('cGrid');
+            const chkCard = cGrid ? cGrid.closest('.card') : null;
+
+            if (item.key === 'is_timer' || item.key === 'is_wave') {
+                if (vTimer) {
+                    vTimer.classList.remove('hidden');
+                    Array.from(vTimer.children).forEach(function(ch) {
+                        const isMain = (ch === mCard || ch === chkCard || (ch.querySelector && ch.querySelector('#tarotDeck')));
+                        ch.classList.toggle('hidden', item.key === 'is_timer' ? !isMain : isMain);
+                    });
+                }
+            } else if (item.key === 'is_books') {
+                const el = document.getElementById('vBooks');
+                if (el) el.classList.remove('hidden');
+            } else if (item.key === 'is_crit') {
+                const el = document.getElementById('vCrit');
+                if (el) el.classList.remove('hidden');
+            } else if (item.key === 'is_draft') {
+                const el = document.getElementById('vDraft');
+                if (el) el.classList.remove('hidden');
+            }
+        } else if (item.type === 'ege' && vEge) {
+            vEge.classList.remove('hidden');
+            const cards = Array.from(vEge.children);
+            cards.forEach(function(c, i) {
+                if (item.key === 'ege_timers') c.classList.toggle('hidden', i !== 0);
+                else if (item.key === 'ege_calc') c.classList.toggle('hidden', i !== 1);
+                else if (item.key === 'ege_uni') c.classList.toggle('hidden', i !== 2);
+                else if (item.key === 'ege_motiv') c.classList.toggle('hidden', i < 3);
+            });
+        } else if (item.type === 'id') {
+            const target = document.getElementById(item.id);
+            if (target) target.classList.remove('hidden');
+        }
+    }
+
+    function buildCleanShelves() {
+        const header = drawerPanel.firstElementChild;
+        drawerPanel.innerHTML = '';
+        if (header) drawerPanel.appendChild(header);
+
+        SHELVES.forEach(function(shelf) {
+            const group = document.createElement('div');
+            group.style.cssText = 'border:1px solid var(--border);border-radius:12px;background:var(--inner);overflow:hidden;';
+
+            const btnHead = document.createElement('button');
+            btnHead.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;border:none;background:transparent;padding:10px 12px;font-weight:700;font-size:13px;color:var(--cyan);border-radius:0;';
+            btnHead.innerHTML = '<span>' + shelf.title + '</span><span>' + (shelf.open ? '▾' : '▸') + '</span>';
+
+            const body = document.createElement('div');
+            body.style.cssText = 'display:' + (shelf.open ? 'flex' : 'none') + ';flex-direction:column;gap:4px;padding:0 8px 8px 8px;';
+
+            btnHead.onclick = function() {
+                shelf.open = !shelf.open;
+                body.style.display = shelf.open ? 'flex' : 'none';
+                btnHead.lastElementChild.textContent = shelf.open ? '▾' : '▸';
+            };
+
+            shelf.items.forEach(function(it) {
+                if (it.type === 'id' && !document.getElementById(it.id)) return;
+                const b = document.createElement('button');
+                b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);';
+                b.textContent = it.label;
+                b.onclick = function() { openItem(it); };
+                body.appendChild(b);
+            });
+
+            group.appendChild(btnHead);
+            group.appendChild(body);
+            drawerPanel.appendChild(group);
+        });
+
+        // Подтягиваем пользовательские вкладки из No-Code конструктора, если они созданы в админке
+        const customViews = document.querySelectorAll('.custom-view');
+        if (customViews.length) {
+            const cGroup = document.createElement('div');
+            cGroup.style.cssText = 'border:1px solid var(--border);border-radius:12px;background:var(--inner);padding:8px;display:flex;flex-direction:column;gap:4px;';
+            cGroup.innerHTML = '<div style="font-size:11px;color:var(--muted);padding:0 4px 4px;">📌 Мои разделы</div>';
+            customViews.forEach(function(cv) {
+                const title = cv.querySelector('h3') ? cv.querySelector('h3').textContent : cv.id;
+                const b = document.createElement('button');
+                b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);';
+                b.textContent = title;
+                b.onclick = function() { openItem({ type: 'id', id: cv.id }); };
+                cGroup.appendChild(b);
+            });
+            drawerPanel.appendChild(cGroup);
+        }
+    }
+
+    burgerBtn.addEventListener('click', function() {
+        setTimeout(buildCleanShelves, 50);
+    });
+    setTimeout(buildCleanShelves, 850);
+})();
+</script>
+    <script>
+(function() {
+    const topBar = document.querySelector('.bar');
+    if (!topBar) return;
+
+    // 1. Кнопка «👤 Кабинет» в шапке сайта
+    const profBtn = document.createElement('button');
+    profBtn.id = 'localProfileBtn';
+    topBar.appendChild(profBtn);
+
+    // 2. Модальное окно кабинета и синхронизации
+    const profModal = document.createElement('div');
+    profModal.className = 'modal hidden';
+    profModal.innerHTML =
+        '<div class="card" style="max-width:440px;text-align:left;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+                '<h3 style="color:var(--cyan);">👤 Кабинет выпускника</h3>' +
+                '<button id="closeProfModal">✕</button>' +
+            '</div>' +
+
+            '<div style="background:var(--inner);padding:12px;border-radius:12px;margin-bottom:12px;">' +
+                '<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Выберите аватар и укажите ваше имя:</div>' +
+                '<div style="display:flex;gap:8px;margin-bottom:8px;">' +
+                    '<select id="profAvaSel" style="width:70px;font-size:18px;text-align:center;">' +
+                        '<option value="🎓">🎓</option>' +
+                        '<option value="🦉">🦉</option>' +
+                        '<option value="🦊">🦊</option>' +
+                        '<option value="🦁">🦁</option>' +
+                        '<option value="🚀">🚀</option>' +
+                        '<option value="🐍">🐍</option>' +
+                    '</select>' +
+                    '<input id="profNameInp" placeholder="Ваше имя (например: Данил)" style="flex:1;">' +
+                '</div>' +
+                '<input id="profCityInp" placeholder="Город / Школа (необязательно)" style="margin-bottom:8px;">' +
+                '<button id="saveProfBtn" class="primary" style="width:100%;">Сохранить профиль</button>' +
+            '</div>' +
+
+            '<div style="background:var(--inner);border:1px solid var(--cyan);padding:12px;border-radius:12px;">' +
+                '<div style="font-size:13px;font-weight:700;color:var(--cyan);margin-bottom:4px;">🔑 Перенос отметок на другое устройство</div>' +
+                '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Скопируйте ключ профиля (например, в Избранное Telegram), чтобы восстановить чеклист, черновик и ачивки на телефоне или другом ПК:</div>' +
+                '<button id="copySyncKeyBtn" class="primary" style="width:100%;margin-bottom:8px;">📋 Скопировать мой ключ профиля</button>' +
+                '<div style="display:flex;gap:6px;">' +
+                    '<input id="impSyncKeyInp" placeholder="Вставьте ключ с другого устройства..." style="flex:1;font-size:12px;">' +
+                    '<button id="applySyncKeyBtn">Восстановить</button>' +
+                '</div>' +
+            '</div>' +
+        '</div>';
+    document.body.appendChild(profModal);
+
+    function refreshProfButton() {
+        const raw = localStorage.getItem('rf_user_profile');
+        if (!raw) {
+            profBtn.textContent = '👤 Кабинет';
+            return;
+        }
+        const p = JSON.parse(raw);
+        profBtn.textContent = (p.ava || '🎓') + ' ' + (p.name || 'Выпускник');
+        document.getElementById('profAvaSel').value = p.ava || '🎓';
+        document.getElementById('profNameInp').value = p.name || '';
+        document.getElementById('profCityInp').value = p.city || '';
+    }
+
+    profBtn.onclick = function() {
+        refreshProfButton();
+        profModal.classList.remove('hidden');
+    };
+    document.getElementById('closeProfModal').onclick = function() {
+        profModal.classList.add('hidden');
+    };
+
+    document.getElementById('saveProfBtn').onclick = function() {
+        const ava = document.getElementById('profAvaSel').value;
+        const name = document.getElementById('profNameInp').value.trim() || 'Выпускник';
+        const city = document.getElementById('profCityInp').value.trim();
+        localStorage.setItem('rf_user_profile', JSON.stringify({ ava: ava, name: name, city: city }));
+        refreshProfButton();
+        profModal.classList.add('hidden');
+    };
+
+    // Копирование ключа всех отметок в Base64
+    document.getElementById('copySyncKeyBtn').onclick = function() {
+        const dump = {};
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k !== 'pass') {
+                Reflect.set(dump, k, localStorage.getItem(k));
+            }
+        }
+        const jsonStr = JSON.stringify(dump);
+        const encoded = btoa(unescape(encodeURIComponent(jsonStr)));
+        navigator.clipboard.writeText('RF_KEY:' + encoded);
+        alert('Ключ профиля скопирован! Отправьте его себе в Telegram, чтобы восстановить все отметки на любом устройстве.');
+    };
+
+    // Восстановление отметок из ключа
+    document.getElementById('applySyncKeyBtn').onclick = function() {
+        const raw = document.getElementById('impSyncKeyInp').value.trim();
+        if (!raw.startsWith('RF_KEY:')) {
+            return alert('Неверный формат ключа! Ключ должен начинаться с RF_KEY:');
+        }
+        try {
+            const b64 = raw.slice(7);
+            const jsonStr = decodeURIComponent(escape(atob(b64)));
+            const dump = JSON.parse(jsonStr);
+            Object.keys(dump).forEach(function(k) {
+                localStorage.setItem(k, Reflect.get(dump, k));
+            });
+            alert('Профиль и все отметки успешно восстановлены! Страница обновится.');
+            location.reload();
+        } catch (e) {
+            alert('Не удалось прочитать ключ — проверьте, что он скопирован целиком.');
+        }
+    };
+
+    refreshProfButton();
+})();
+</script>
 </body>
 </html>
