@@ -9365,5 +9365,39 @@ button.primary {
     });
 })();
 </script>
+    <script>
+(function() {
+    // 1. Убираем дубликат Книжного клуба на 5 книг, оставляя только полный клуб на 100 книг
+    const allClubs = Array.from(document.querySelectorAll('#vReadersClub'));
+    if (allClubs.length > 1) {
+        allClubs.forEach(function(el) {
+            if (el.querySelector('#rcQuickSearch')) {
+                el.remove();
+            }
+        });
+    }
+
+    // 2. Переопределяем функцию открытия вкладок ЕГЭ 2027 по точным ID элементов внутри карточек
+    window.rfOpenEgeTab = function(idx) {
+        window.rfOpenViewId('vEge');
+        const vEge = document.getElementById('vEge');
+        if (!vEge) return;
+
+        const cards = Array.from(vEge.children);
+        cards.forEach(function(c) {
+            c.classList.add('hidden');
+            const isTimers = Boolean(c.querySelector('#egeGrid') || c.querySelector('#fipiSubjSel'));
+            const isCalc = Boolean(c.querySelector('#scSubj') || c.querySelector('#goalInp'));
+            const isSum = Boolean(c.querySelector('#uS1') || c.querySelector('#uTot'));
+            const isMotiv = Boolean(c.querySelector('#egeMagicOrb') || c.textContent.includes('Звезды и составители'));
+
+            if (idx === 0 && isTimers) c.classList.remove('hidden');
+            else if (idx === 1 && isCalc) c.classList.remove('hidden');
+            else if (idx === 2 && isSum) c.classList.remove('hidden');
+            else if (idx === 3 && isMotiv) c.classList.remove('hidden');
+        });
+    };
+})();
+</script>
 </body>
 </html>
