@@ -9911,5 +9911,100 @@ button.primary {
     Array.of('cs1', 'cs2', 'cs3', 'csId').forEach(function(id) { document.getElementById(id).oninput = updateCleanSum; });
 })();
 </script>
+    <script>
+(function() {
+    // 1. Принудительно очищаем старый кэш Service Worker, если он застрял
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+            regs.forEach(function(r) { r.update(); });
+        });
+    }
+
+    // 2. Перехватываем клик и создаем/показываем калькулятор прямо в момент нажатия
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const txt = btn.textContent.trim();
+
+        const isCalc = txt.includes('Калькулятор баллов и цели');
+        const isSum = txt.includes('Сумма баллов + ИД');
+        if (!isCalc && !isSum) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const modal = document.getElementById('cleanShelvesModal');
+        if (modal) modal.classList.add('hidden');
+        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+        const ve = document.getElementById('vEge');
+        if (ve) ve.classList.add('hidden');
+
+        const wrap = document.querySelector('.wrap');
+        if (!wrap) return;
+
+        let box = document.getElementById('vLiveEgeTool');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'vLiveEgeTool';
+            box.className = 'view';
+            wrap.insertBefore(box, wrap.lastElementChild);
+        }
+        box.classList.remove('hidden');
+
+        if (isCalc) {
+            box.innerHTML =
+                '<div class="card" style="text-align:left;">' +
+                    '<h3 style="color:var(--cyan);margin-bottom:6px;">🧮 Калькулятор перевода первичных баллов ЕГЭ</h3>' +
+                    '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Выберите предмет и укажите первичный балл за работу:</p>' +
+                    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+                        '<select id="lvScSubj" style="flex:1;min-width:180px;">' +
+                            '<option value="50">Русский язык (макс. 50 перв.)</option>' +
+                            '<option value="32">Математика профиль (макс. 32 перв.)</option>' +
+                            '<option value="29">Информатика КЕГЭ (макс. 29 перв.)</option>' +
+                            '<option value="58">Обществознание (макс. 58 перв.)</option>' +
+                            '<option value="45">Физика (макс. 45 перв.)</option>' +
+                            '<option value="42">История (макс. 42 перв.)</option>' +
+                            '<option value="57">Биология (макс. 57 перв.)</option>' +
+                            '<option value="56">Химия (макс. 56 перв.)</option>' +
+                            '<option value="82">Английский язык (макс. 82 перв.)</option>' +
+                        '</select>' +
+                        '<input id="lvScRaw" type="number" min="0" max="82" value="24" style="width:130px;">' +
+                    '</div>' +
+                    '<div id="lvScRes" style="background:var(--inner);border:1px solid var(--emerald);padding:12px;border-radius:12px;font-size:15px;color:var(--emerald);font-weight:700;">Первичный балл: 24 из 50 → Тестовый балл ЕГЭ: ~53 из 100</div>' +
+                '</div>';
+
+            const runC = function() {
+                const max = Number(document.getElementById('lvScSubj').value) || 50;
+                const raw = Math.min(max, Math.max(0, Number(document.getElementById('lvScRaw').value) || 0));
+                const res = raw === max ? 100 : (raw === 0 ? 0 : Math.min(99, Math.round(Math.pow(raw / max, 0.86) * 100)));
+                document.getElementById('lvScRes').textContent = 'Первичный балл: ' + raw + ' из ' + max + ' → Тестовый балл ЕГЭ: ~' + res + ' из 100';
+            };
+            document.getElementById('lvScSubj').onchange = runC;
+            document.getElementById('lvScRaw').oninput = runC;
+        } else {
+            box.innerHTML =
+                '<div class="card" style="text-align:left;">' +
+                    '<h3 style="color:var(--cyan);margin-bottom:6px;">📊 Калькулятор суммы баллов ЕГЭ + ИД</h3>' +
+                    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px;">' +
+                        '<div><div style="font-size:11px;color:var(--muted);">Предмет 1</div><input id="lvS1" type="number" min="0" max="100" value="82"></div>' +
+                        '<div><div style="font-size:11px;color:var(--muted);">Предмет 2</div><input id="lvS2" type="number" min="0" max="100" value="78"></div>' +
+                        '<div><div style="font-size:11px;color:var(--muted);">Предмет 3</div><input id="lvS3" type="number" min="0" max="100" value="85"></div>' +
+                        '<div><div style="font-size:11px;color:var(--muted);">Бонус ИД (0–10)</div><input id="lvId" type="number" min="0" max="10" value="5"></div>' +
+                    '</div>' +
+                    '<div id="lvTot" style="background:var(--inner);border:1px solid var(--cyan);padding:12px;border-radius:12px;font-size:18px;font-weight:800;color:var(--cyan);">Итоговая конкурсная сумма: 250 баллов</div>' +
+                '</div>';
+
+            const runS = function() {
+                const a = Math.min(100, Math.max(0, Number(document.getElementById('lvS1').value) || 0));
+                const b = Math.min(100, Math.max(0, Number(document.getElementById('lvS2').value) || 0));
+                const c = Math.min(100, Math.max(0, Number(document.getElementById('lvS3').value) || 0));
+                const d = Math.min(10, Math.max(0, Number(document.getElementById('lvId').value) || 0));
+                document.getElementById('lvTot').textContent = 'Итоговая конкурсная сумма: ' + (a + b + c + d) + ' баллов';
+            };
+            Array.of('lvS1', 'lvS2', 'lvS3', 'lvId').forEach(function(id) { document.getElementById(id).oninput = runS; });
+        }
+    }, true);
+})();
+</script>
 </body>
 </html>
