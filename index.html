@@ -883,6 +883,142 @@ setInterval(tick, 1000);
         });
 })();
 </script>
+    <script>
+(function() {
+    const topBar = document.querySelector('.bar');
+    const vTimer = document.getElementById('vTimer');
+    const tzSel = document.getElementById('tz');
+    if (!topBar || !vTimer) return;
 
+    // 1. Переключатель режима в верхней панели
+    const modeWrap = document.createElement('div');
+    modeWrap.innerHTML = 'Режим: <select id="examModeSel">' +
+        '<option value="essay">Итоговое сочинение</option>' +
+        '<option value="ege">ЕГЭ 2027 (Все предметы)</option>' +
+    '</select>';
+    topBar.insertBefore(modeWrap, topBar.firstChild);
+
+    // 2. Секция таймеров ЕГЭ 2027
+    const egeSec = document.createElement('div');
+    egeSec.id = 'vEge';
+    egeSec.className = 'hidden';
+    vTimer.parentNode.insertBefore(egeSec, vTimer.nextSibling);
+
+    const SUBJECTS = Array.of(
+        { id: 'rus', name: 'Русский язык', date: '2027-05-28', dur: '3 ч 30 мин' },
+        { id: 'math', name: 'Математика (профиль / база)', date: '2027-06-01', dur: '3 ч 55 мин / 3 ч' },
+        { id: 'soc', name: 'Обществознание', date: '2027-06-04', dur: '3 ч 30 мин' },
+        { id: 'inf', name: 'Информатика (КЕГЭ)', date: '2027-06-08', dur: '3 ч 55 мин' },
+        { id: 'phys', name: 'Физика', date: '2027-06-04', dur: '3 ч 55 мин' },
+        { id: 'hist', name: 'История', date: '2027-05-24', dur: '3 ч 30 мин' },
+        { id: 'bio', name: 'Биология', date: '2027-06-11', dur: '3 ч 55 мин' },
+        { id: 'chem', name: 'Химия', date: '2027-05-24', dur: '3 ч 30 мин' },
+        { id: 'lit', name: 'Литература', date: '2027-05-24', dur: '3 ч 55 мин' },
+        { id: 'geo', name: 'География', date: '2027-06-11', dur: '3 ч 00 мин' },
+        { id: 'eng', name: 'Иностранный язык (письм.)', date: '2027-06-11', dur: '3 ч 10 мин' }
+    );
+
+    let onlyFav = false;
+    function getFavs() { return JSON.parse(localStorage.getItem('rf_ege_favs') || '{}'); }
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    egeSec.innerHTML =
+        '<div class="card">' +
+            '<div class="pill" id="egeBadge">ЕГЭ 2027 • Основной период (10:00)</div>' +
+            '<h1>Обратный отсчет до ЕГЭ 2027</h1>' +
+            '<p class="sub">Отметьте ★ свои предметы, чтобы закрепить их вверху списка</p>' +
+            '<div style="margin-bottom:16px;">' +
+                '<button id="toggleFavFilter">Показать только мои предметы ★</button>' +
+            '</div>' +
+            '<div class="grid2" id="egeGrid"></div>' +
+        '</div>';
+
+    document.getElementById('toggleFavFilter').onclick = function() {
+        onlyFav = !onlyFav;
+        this.textContent = onlyFav ? 'Показать все 11 предметов' : 'Показать только мои предметы ★';
+        this.classList.toggle('active', onlyFav);
+        renderEge();
+    };
+
+    function renderEge() {
+        const tz = Number(localStorage.getItem('tz') || 4);
+        const tzs = (tz >= 0 ? '+' : '-') + pad(Math.abs(tz)) + ':00';
+        const favs = getFavs();
+        const now = Date.now();
+        const grid = document.getElementById('egeGrid');
+
+        if (tzSel) {
+            const opt = tzSel.options.item(tzSel.selectedIndex);
+            if (opt) document.getElementById('egeBadge').textContent = 'ЕГЭ 2027 • ' + opt.text + ' • 10:00';
+        }
+
+        const list = SUBJECTS.slice().sort(function(a, b) {
+            return (Boolean(Reflect.get(favs, b.id)) ? 1 : 0) - (Boolean(Reflect.get(favs, a.id)) ? 1 : 0);
+        }).filter(function(s) {
+            return !onlyFav || Boolean(Reflect.get(favs, s.id));
+        });
+
+        grid.innerHTML = list.length ? list.map(function(s) {
+            const isFav = Boolean(Reflect.get(favs, s.id));
+            const target = new Date(s.date + 'T10:00:00' + tzs).getTime();
+            const diff = target - now;
+            let timeHtml = '';
+            if (diff > 0) {
+                const d = Math.floor(diff / 86400000);
+                const h = Math.floor((diff / 3600000) % 24);
+                const m = Math.floor((diff / 60000) % 60);
+                const sec = Math.floor((diff / 1000) % 60);
+                timeHtml = '<div style="font-size:18px;font-weight:800;color:var(--cyan);margin:6px 0;font-variant-numeric:tabular-nums;">' +
+                    d + ' дн ' + pad(h) + ':' + pad(m) + ':' + pad(sec) + '</div>';
+            } else {
+                timeHtml = '<div style="font-size:15px;font-weight:700;color:var(--emerald);margin:6px 0;">Экзамен прошел</div>';
+            }
+            const dParts = s.date.split('-');
+            const dateRu = dParts.at(2) + '.' + dParts.at(1) + '.' + dParts.at(0);
+
+            return '<div class="item" style="cursor:default;' + (isFav ? 'border-color:var(--cyan);' : '') + '">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+                    '<strong>' + s.name + '</strong>' +
+                    '<button data-fav="' + s.id + '" style="padding:2px 8px;font-size:14px;border:none;background:none;color:' + (isFav ? '#facc15' : 'var(--muted)') + ';">' + (isFav ? '★' : '☆') + '</button>' +
+                '</div>' +
+                timeHtml +
+                '<div style="font-size:12px;color:var(--muted);">Дата: ' + dateRu + ' (10:00) • ' + s.dur + '</div>' +
+            '</div>';
+        }).join('') : '<div style="color:var(--muted);">Вы еще не отметили ни одного предмета звездочкой ★</div>';
+
+        grid.querySelectorAll('button').forEach(function(btn) {
+            btn.onclick = function() {
+                const id = btn.getAttribute('data-fav');
+                const cur = getFavs();
+                Reflect.set(cur, id, !Reflect.get(cur, id));
+                localStorage.setItem('rf_ege_favs', JSON.stringify(cur));
+                renderEge();
+            };
+        });
+    }
+
+    const modeSel = document.getElementById('examModeSel');
+    function applyMode(m) {
+        localStorage.setItem('rf_main_mode', m);
+        const navs = document.querySelectorAll('.nav');
+        if (m === 'ege') {
+            vTimer.classList.add('hidden');
+            document.querySelectorAll('.view').forEach(function(v) { v.classList.add('hidden'); });
+            egeSec.classList.remove('hidden');
+            navs.forEach(function(n) { n.classList.add('hidden'); });
+            renderEge();
+        } else {
+            egeSec.classList.add('hidden');
+            navs.forEach(function(n) { n.classList.remove('hidden'); });
+            vTimer.classList.remove('hidden');
+        }
+    }
+
+    modeSel.value = localStorage.getItem('rf_main_mode') || 'essay';
+    modeSel.onchange = function() { applyMode(modeSel.value); };
+    applyMode(modeSel.value);
+    setInterval(function() { if (modeSel.value === 'ege') renderEge(); }, 1000);
+})();
+</script>
 </body>
 </html>
