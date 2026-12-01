@@ -8898,5 +8898,30 @@ button.primary {
     });
 })();
 </script>
+    <style>
+#cleanShelvesModal {
+    align-items: stretch !important;
+    overflow: hidden !important;
+}
+#cleanShelvesModal > div {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    padding-bottom: 42px !important;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cyan) transparent;
+}
+#cleanShelvesModal > div > div {
+    flex-shrink: 0 !important;
+}
+#cleanShelvesModal > div::-webkit-scrollbar {
+    width: 5px;
+}
+#cleanShelvesModal > div::-webkit-scrollbar-thumb {
+    background: var(--cyan);
+    border-radius: 6px;
+}
+</style>
 </body>
 </html>
