@@ -3625,30 +3625,29 @@ setTimeout(applyModules, 300);
                 '• <strong style="color:var(--text);">До 1 февраля:</strong> подача заявления на сдачу ЕГЭ.<br>' +
                 '• <strong style="color:var(--text);">20 июня:</strong> официальный старт приема документов во все вузы РФ.<br>' +
                 '• <strong style="color:var(--text);">10–20 июля:</strong> завершение приема документов для тех, кто сдает внутренние экзамены (ДВИ / ВИ).<br>' +
-                '• <strong style="color:var(--text);">25 июля:</strong> завершение приема документов по результатам ЕГЭ.<br>' +
-        • 28–30 июля: приоритетный этап зачисления (БВИ, целевая, особая и отдельная квоты).
-' +
-'• 3–9 августа: основной этап зачисления по общему конкурсу.' +
-'' +
-'';
+                                '• <strong style="color:var(--text);">25 июля:</strong> завершение приема документов по результатам ЕГЭ.<br>' +
+                '• <strong style="color:var(--text);">28–30 июля:</strong> приоритетный этап зачисления (БВИ, целевая, особая и отдельная квоты).<br>' +
+                '• <strong style="color:var(--text);">3–9 августа:</strong> основной этап зачисления по общему конкурсу.' +
+            '</div>' +
+        '</div>';
 const footerEl = wrap.lastElementChild;
 wrap.insertBefore(trajSec, footerEl);
 function renderTrajectory(key) {
 const data = Reflect.get(TRAJECTORIES, key) || TRAJECTORIES.general;
 const box = document.getElementById('trajContentBox');
-box.innerHTML =
-'' +
-'' + data.title + '' +
-'Кто относится: ' + data.who + '' +
-'Пошаговый маршрут:' +
-'' +
-data.steps.map(function(st) {
-return '' + st + '';
-}).join('') +
-'' +
-'📄 Необходимые документы: ' + data.docs + '' +
-'💡 Важный совет: ' + data.tip + '' +
-'';
+        box.innerHTML =
+            '<div style="background:var(--inner);border:1px solid var(--cyan);padding:14px;border-radius:14px;">' +
+                '<h4 style="color:var(--cyan);font-size:16px;margin-bottom:6px;">' + data.title + '</h4>' +
+                '<div style="font-size:13px;color:var(--text);margin-bottom:10px;"><strong>Кто относится:</strong> ' + data.who + '</div>' +
+                '<div style="font-size:13px;font-weight:700;color:var(--emerald);margin-bottom:6px;">Пошаговый маршрут:</div>' +
+                '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">' +
+                    data.steps.map(function(st) {
+                        return '<div style="background:var(--glass);padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;">' + st + '</div>';
+                    }).join('') +
+                '</div>' +
+                '<div style="font-size:12px;color:var(--muted);margin-bottom:6px;"><strong style="color:var(--text);">📄 Необходимые документы:</strong> ' + data.docs + '</div>' +
+                '<div style="font-size:12px;color:#facc15;background:rgba(250,204,21,0.08);padding:8px 10px;border-radius:8px;"><strong>💡 Важный совет:</strong> ' + data.tip + '</div>' +
+            '</div>';
 }
 trajSec.querySelectorAll('.traj-btn').forEach(function(btn) {
 btn.onclick = function() {
