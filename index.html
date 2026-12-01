@@ -1213,5 +1213,157 @@ setInterval(tick, 1000);
     renderGodBlocks();
 })();
 </script>
+    <script>
+(function() {
+    const topBar = document.querySelector('.bar');
+    const mCard = document.getElementById('mCard');
+    const sBan = document.getElementById('sBan');
+    const tzSel = document.getElementById('tz');
+    if (!topBar || !mCard) return;
+
+    // 1. РЕЖИМ «ФОКУС» (НАСТЕННЫЕ ЧАСЫ НА ВЕСЬ ЭКРАН) + УМНЫЙ СОВЕТНИК
+    const focusBtn = document.createElement('button');
+    focusBtn.textContent = 'Режим Фокус';
+    let focusOn = false;
+
+    const advisorBox = document.createElement('div');
+    advisorBox.style.cssText = 'margin-top:12px;padding:10px 14px;background:var(--inner);border:1px solid var(--border);border-radius:12px;font-size:13px;color:var(--cyan);';
+    if (sBan) sBan.insertAdjacentElement('afterend', advisorBox);
+
+    function updateAdvisor() {
+        const h = new Date().getHours();
+        let tip = 'Совет: держи под рукой 2–3 проверенные черные гелевые ручки и паспорт без обложки.';
+        if (h >= 19 || h < 6) {
+            tip = 'Вечер перед экзаменом: пора отложить конспекты, проветрить комнату и хорошо выспаться.';
+        } else if (h >= 6 && h < 9) {
+            tip = 'Доброе утро! Плотно позавтракай, проверь паспорт без обложки и выходи с запасом времени.';
+        } else if (h === 9) {
+            tip = 'До старта меньше часа: сделай глубокий вдох, вспомни 2–3 универсальных произведения и не волнуйся.';
+        } else if (h >= 10 && h < 14) {
+            tip = 'Время работы (3 ч 55 мин): не забудь оставить минимум 45–50 минут на переписывание в бланк!';
+        }
+        advisorBox.textContent = '💡 ' + tip;
+    }
+    updateAdvisor();
+    setInterval(updateAdvisor, 60000);
+
+    focusBtn.onclick = function() {
+        focusOn = !focusOn;
+        focusBtn.textContent = focusOn ? 'Выйти из Фокуса' : 'Режим Фокус';
+        focusBtn.classList.toggle('active', focusOn);
+        document.querySelectorAll('.wrap > *').forEach(function(el) {
+            if (el !== topBar && el.id !== 'vTimer') el.classList.toggle('hidden', focusOn);
+        });
+        document.querySelectorAll('#vTimer > .card').forEach(function(c) {
+            if (c !== mCard) c.classList.toggle('hidden', focusOn);
+        });
+        mCard.style.padding = focusOn ? '60px 24px' : '26px 22px';
+    };
+    topBar.appendChild(focusBtn);
+
+    // 2. ГЕНЕРАТОР ПОСТЕРА (.PNG) ДЛЯ СОЦСЕТЕЙ И ЧАТА КЛАССА
+    const posterBtn = document.createElement('button');
+    posterBtn.textContent = 'Скачать постер (.png)';
+    posterBtn.style.marginTop = '12px';
+    mCard.appendChild(posterBtn);
+
+    posterBtn.onclick = function() {
+        const cvs = document.createElement('canvas');
+        cvs.width = 900;
+        cvs.height = 480;
+        const c = cvs.getContext('2d');
+
+        // Фон и рамка
+        const grd = c.createLinearGradient(0, 0, 900, 480);
+        grd.addColorStop(0, '#060918');
+        grd.addColorStop(1, '#0f172a');
+        c.fillStyle = grd;
+        c.fillRect(0, 0, 900, 480);
+
+        c.strokeStyle = '#38bdf8';
+        c.lineWidth = 4;
+        c.strokeRect(24, 24, 852, 432);
+
+        // Тексты
+        const regText = tzSel ? tzSel.options.item(tzSel.selectedIndex).text : 'РФ (UTC+4)';
+        const titleText = document.getElementById('pTitle') ? document.getElementById('pTitle').textContent : 'Итоговое сочинение';
+        const statusText = sBan ? sBan.textContent : 'Старт в 10:00';
+
+        c.fillStyle = '#38bdf8';
+        c.font = 'bold 22px system-ui, sans-serif';
+        c.fillText(regText.toUpperCase(), 60, 85);
+
+        c.fillStyle = '#f8fafc';
+        c.font = 'bold 46px system-ui, sans-serif';
+        c.fillText(titleText, 60, 155);
+
+        // Текущие цифры таймера
+        const vals = Array.from(document.querySelectorAll('#tBox .val')).map(function(v) { return v.textContent; });
+        const lbls = Array.from(document.querySelectorAll('#tBox .lbl')).map(function(l) { return l.textContent; });
+        if (vals.length) {
+            vals.forEach(function(v, i) {
+                const x = 60 + i * 195;
+                c.fillStyle = 'rgba(56, 189, 248, 0.14)';
+                c.fillRect(x, 195, 175, 115);
+                c.fillStyle = '#ffffff';
+                c.font = 'bold 48px system-ui, sans-serif';
+                c.fillText(v, x + 22, 255);
+                c.fillStyle = '#94a3b8';
+                c.font = 'bold 16px system-ui, sans-serif';
+                c.fillText(lbls.at(i) || '', x + 22, 290);
+            });
+        } else {
+            c.fillStyle = '#34d399';
+            c.font = 'bold 34px system-ui, sans-serif';
+            c.fillText(statusText, 60, 255);
+        }
+
+        c.fillStyle = '#94a3b8';
+        c.font = '20px system-ui, sans-serif';
+        c.fillText(statusText, 60, 365);
+
+        c.fillStyle = '#38bdf8';
+        c.font = 'bold 18px system-ui, sans-serif';
+        c.fillText('neo-dbf.github.io/itogovoe-sochinenie • Автор: Борисов Данил (Neo-DBF)', 60, 420);
+
+        const a = document.createElement('a');
+        a.href = cvs.toDataURL('image/png');
+        a.download = 'itogovoe-sochinenie-timer.png';
+        a.click();
+    };
+
+    // 3. КАЛЬКУЛЯТОР ВРЕМЕНИ ПЕРЕПИСЫВАНИЯ В БЛАНК (ВО ВКЛАДКЕ «ЧЕРНОВИК»)
+    const vDraft = document.getElementById('vDraft');
+    const txtArea = document.getElementById('txtArea');
+    if (vDraft && txtArea) {
+        const calcCard = document.createElement('div');
+        calcCard.className = 'card';
+        calcCard.style.cssText = 'margin-top:14px;text-align:left;';
+        calcCard.innerHTML =
+            '<h3 style="margin-bottom:8px;">Калькулятор переписывания в бланк</h3>' +
+            '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">' +
+                '<span style="font-size:14px;color:var(--muted);">Ваша скорость письма (слов в минуту):</span>' +
+                '<input type="number" id="writeSpeedInp" value="8" min="3" max="25" style="width:80px;">' +
+            '</div>' +
+            '<div id="rewriteCalcRes" style="font-size:14px;color:var(--cyan);"></div>';
+        vDraft.appendChild(calcCard);
+
+        function recalcRewrite() {
+            const words = Math.max(300, txtArea.value.trim().split(/\s+/).filter(Boolean).length);
+            const speed = Math.max(3, Number(document.getElementById('writeSpeedInp').value) || 8);
+            const mins = Math.ceil(words / speed) + 5; // +5 мин на проверку
+            const deadlineMin = (13 * 60 + 55) - mins;
+            const hh = String(Math.floor(deadlineMin / 60)).padStart(2, '0');
+            const mm = String(deadlineMin % 60).padStart(2, '0');
+            document.getElementById('rewriteCalcRes').innerHTML =
+                'Для объема <strong>' + words + ' слов</strong> потребуется примерно <strong>' + mins + ' мин</strong> на аккуратный перенос в бланк. Начать переписывать нужно не позже <strong>' + hh + ':' + mm + '</strong>.';
+        }
+
+        document.getElementById('writeSpeedInp').oninput = recalcRewrite;
+        txtArea.addEventListener('input', recalcRewrite);
+        recalcRewrite();
+    }
+})();
+</script>
 </body>
 </html>
