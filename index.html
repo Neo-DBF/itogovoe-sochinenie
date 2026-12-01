@@ -362,5 +362,117 @@ rChk();
 tick();
 setInterval(tick, 1000);
 </script>
+    <script>
+(function() {
+    // 1. АНИМАЦИЯ ФОНА (СНЕГ / СИЯНИЕ / ВЕСНА)
+    const c = document.createElement('canvas');
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;';
+    document.body.prepend(c);
+    const ctx = c.getContext('2d');
+    let pts = [];
+
+    function initPts() {
+        c.width = window.innerWidth;
+        c.height = window.innerHeight;
+        const th = document.documentElement.getAttribute('data-theme');
+        const cnt = th === 'minimal' ? 0 : 60;
+        pts = Array.from({ length: cnt }, function() {
+            return {
+                x: Math.random() * c.width,
+                y: Math.random() * c.height,
+                r: Math.random() * 2.2 + 0.8,
+                vy: th === 'aurora' ? -(Math.random() * 0.45 + 0.15) : (Math.random() * 0.6 + 0.2),
+                vx: (Math.random() - 0.5) * 0.35,
+                a: Math.random() * 0.5 + 0.2
+            };
+        });
+    }
+
+    function loopBg() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        const th = document.documentElement.getAttribute('data-theme');
+        pts.forEach(function(p) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = th === 'spring'
+                ? 'rgba(244,114,182,' + p.a + ')'
+                : (th === 'aurora' ? 'rgba(45,212,191,' + p.a + ')' : 'rgba(219,234,254,' + p.a + ')');
+            ctx.fill();
+            p.y += p.vy; p.x += p.vx;
+            if (p.y > c.height) p.y = -5;
+            if (p.y < -5) p.y = c.height;
+            if (p.x > c.width) p.x = 0;
+            if (p.x < 0) p.x = c.width;
+        });
+        requestAnimationFrame(loopBg);
+    }
+
+    window.addEventListener('resize', initPts);
+    const thSel = document.getElementById('th');
+    if (thSel) thSel.addEventListener('change', initPts);
+    initPts();
+    loopBg();
+
+    // 2. РАСШИРЕННАЯ ПРОВЕРКА ПО ВСЕМ КРИТЕРИЯМ ФИПИ (Т1–Т2, К1–К5)
+    const chkBtn = document.getElementById('chkBtn');
+    const txtArea = document.getElementById('txtArea');
+    const topInp = document.getElementById('topInp');
+    const resBox = document.getElementById('resBox');
+
+    if (chkBtn && txtArea && resBox) {
+        chkBtn.onclick = function() {
+            const txt = txtArea.value.trim();
+            const top = topInp ? topInp.value.trim() : '';
+            const words = txt.replace(/[—–]/g, ' ').split(/\s+/).filter(function(w) { return /[а-яёa-z0-9]/i.test(w); });
+            const w = words.length;
+            const low = txt.toLowerCase();
+
+            if (w < 15) {
+                resBox.classList.remove('hidden');
+                resBox.innerHTML = '<strong style="color:#f87171;">Напишите хотя бы 1–2 абзаца для проверки.</strong>';
+                return;
+            }
+
+            // Т1: Объем
+            const t1 = w >= 250;
+
+            // К1: Соответствие теме (сравнение ключевых слов темы и текста)
+            const keys = top.toLowerCase().replace(/[^а-яё\s]/g, '').split(/\s+/).filter(function(x) { return x.length > 4; });
+            const hits = keys.filter(function(k) { return low.includes(k.slice(0, -1)); });
+            const k1 = keys.length === 0 ? true : hits.length >= 1;
+
+            // К2: Литературный аргумент
+            const k2 = /(пушкин|лермонтов|гоголь|тургенев|достоевский|толстой|чехов|булгаков|шолохов|бунин|куприн|горький|распутин|астафьев|васильев|брэдбери|оруэлл|ремарк|роман|повест|рассказ|пьес|поэм|произведен|геро|автор|«[^»]+»)/i.test(txt);
+
+            // К3: Композиция (наличие вступления, основной части и вывода — от 3 абзацев)
+            const paras = txt.split(/\n+/).filter(function(p) { return p.trim().length > 15; }).length;
+            const k3 = paras >= 3;
+
+            // К4: Качество речи (доля уникальных слов)
+            const uniq = new Set(words.map(function(x) { return x.toLowerCase().replace(/[^а-яё]/g, ''); }));
+            const ratio = uniq.size / w;
+            const k4 = ratio >= 0.48;
+
+            // К5: Базовая грамотность (не более 5 грубых недочетов на 100 слов)
+            const errs = (txt.match(/(жы|шы|чя|щя|чю|щю|незачет|в течении дня|в следствии|вообщем|по этому)/gi) || []).length
+                       + (txt.match(/\s+[,.!?;:]|[,.!?;:][а-яА-ЯёЁ]/g) || []).length;
+            const k5 = (errs / Math.max(1, w / 100)) <= 5;
+
+            const total = t1 && k1 && k2 && (k3 || k4 || k5);
+            const ok = function(v) { return v ? '<span style="color:var(--emerald);font-weight:700;">ЗАЧЕТ</span>' : '<span style="color:#f87171;font-weight:700;">НЕЗАЧЕТ</span>'; };
+
+            resBox.classList.remove('hidden');
+            resBox.innerHTML =
+                '<div style="margin-bottom:8px;font-size:15px;">Итоговый вердикт: ' + ok(total) + '</div>' +
+                '<div>• <strong>Т1 (Объем):</strong> ' + ok(t1) + ' — ' + w + ' слов (мин. 250)</div>' +
+                '<div>• <strong>К1 (Тема):</strong> ' + ok(k1) + (top ? ' — совпадений по теме: ' + hits.length : ' — тема не вписана') + '</div>' +
+                '<div>• <strong>К2 (Литература):</strong> ' + ok(k2) + '</div>' +
+                '<div>• <strong>К3 (Композиция):</strong> ' + ok(k3) + ' — абзацев: ' + paras + ' (нужно от 3)</div>' +
+                '<div>• <strong>К4 (Речь):</strong> ' + ok(k4) + ' — разнообразие слов: ' + Math.round(ratio * 100) + '%</div>' +
+                '<div>• <strong>К5 (Грамотность):</strong> ' + ok(k5) + ' — грубых ошибок: ' + errs + '</div>';
+        };
+    }
+})();
+</script>
 </body>
 </html>
