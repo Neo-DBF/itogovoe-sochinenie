@@ -10063,5 +10063,188 @@ button.primary {
     }, true);
 })();
 </script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    document.querySelectorAll('#vNewEgeCalc, #vNewEgeSum').forEach(function(el) { el.remove(); });
+
+    // ЭКРАН 1: Калькулятор перевода баллов + Трекер целей + Что разрешено
+    const calcSec = document.createElement('div');
+    calcSec.id = 'vNewEgeCalc';
+    calcSec.className = 'view hidden';
+    calcSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">🧮 Перевод первичных баллов ЕГЭ в 100-балльную шкалу</h3>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+                '<select id="nScSubj" style="flex:1;min-width:180px;">' +
+                    '<option value="50">Русский язык (макс. 50 перв.)</option>' +
+                    '<option value="32">Математика профиль (макс. 32 перв.)</option>' +
+                    '<option value="29">Информатика КЕГЭ (макс. 29 перв.)</option>' +
+                    '<option value="58">Обществознание (макс. 58 перв.)</option>' +
+                    '<option value="45">Физика (макс. 45 перв.)</option>' +
+                    '<option value="42">История (макс. 42 перв.)</option>' +
+                    '<option value="57">Биология (макс. 57 перв.)</option>' +
+                    '<option value="56">Химия (макс. 56 перв.)</option>' +
+                    '<option value="82">Английский язык (макс. 82 перв.)</option>' +
+                '</select>' +
+                '<input id="nScRaw" type="number" min="0" max="82" value="25" style="width:120px;">' +
+            '</div>' +
+            '<div id="nScRes" style="background:var(--inner);border:1px solid var(--emerald);padding:10px 12px;border-radius:10px;color:var(--emerald);font-weight:700;">Первичный балл: 25 из 50 → Тестовый балл ЕГЭ: ~55 из 100</div>' +
+        '</div>' +
+
+        '<div class="card" style="text-align:left;margin-bottom:14px;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">🎯 Трекер личных целей ЕГЭ</h3>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+                '<input id="nGoalSubj" placeholder="Предмет (напр. Информатика)" style="flex:1;min-width:150px;">' +
+                '<input id="nGoalTarget" type="number" min="40" max="100" value="85" style="width:90px;" title="Цель">' +
+                '<input id="nGoalNow" type="number" min="0" max="100" value="68" style="width:90px;" title="Сейчас">' +
+                '<button id="nAddGoalBtn" class="primary">+ Добавить</button>' +
+            '</div>' +
+            '<div id="nGoalsList" style="display:flex;flex-direction:column;gap:8px;"></div>' +
+        '</div>' +
+
+        '<div class="card" style="text-align:left;">' +
+            '<h3 style="color:#facc15;margin-bottom:6px;">🎒 Что разрешено взять с собой на ЕГЭ</h3>' +
+            '<div style="font-size:13px;line-height:1.5;color:var(--text);">' +
+                '• <strong>На все экзамены:</strong> паспорт без обложки, черные гелевые ручки, вода в прозрачной бутылке, лекарства/перекус.<br>' +
+                '• <strong>Математика:</strong> обычная линейка без справочных формул.<br>' +
+                '• <strong>Физика, Химия, География:</strong> непрограммируемый калькулятор (+ линейка на физике/географии, транспортир на географии).<br>' +
+                '• <strong>Русский, Информатика, Обществознание, История, Биология, Иностранный:</strong> дополнительные предметы запрещены.' +
+            '</div>' +
+        '</div>';
+
+    wrap.insertBefore(calcSec, wrap.lastElementChild);
+
+    function updNewScale() {
+        const max = Number(document.getElementById('nScSubj').value) || 50;
+        const raw = Math.min(max, Math.max(0, Number(document.getElementById('nScRaw').value) || 0));
+        const res = raw === max ? 100 : (raw === 0 ? 0 : Math.min(99, Math.round(Math.pow(raw / max, 0.86) * 100)));
+        document.getElementById('nScRes').textContent = 'Первичный балл: ' + raw + ' из ' + max + ' → Тестовый балл ЕГЭ: ~' + res + ' из 100';
+    }
+    document.getElementById('nScSubj').onchange = updNewScale;
+    document.getElementById('nScRaw').oninput = updNewScale;
+
+    function renderNewGoals() {
+        const list = JSON.parse(localStorage.getItem('rf_ege_goals_v2') || '[{"s":"Русский язык","t":85,"n":72},{"s":"Информатика","t":90,"n":78}]');
+        const box = document.getElementById('nGoalsList');
+        box.innerHTML = list.map(function(g, idx) {
+            const pct = Math.min(100, Math.round((g.n / g.t) * 100));
+            return '<div style="background:var(--inner);padding:10px 12px;border-radius:10px;">' +
+                '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">' +
+                    '<strong>' + g.s + '</strong>' +
+                    '<span>Сейчас: <strong style="color:var(--cyan);">' + g.n + '</strong> / Цель: <strong style="color:var(--emerald);">' + g.t + ' б.</strong> <button data-del-g="' + idx + '" style="border:none;background:none;color:#f87171;padding:0 4px;">✕</button></span>' +
+                '</div>' +
+                '<div style="height:6px;background:rgba(255,255,255,0.1);border-radius:4px;overflow:hidden;"><div style="width:' + pct + '%;height:100%;background:var(--emerald);"></div></div>' +
+            '</div>';
+        }).join('');
+
+        box.querySelectorAll('button').forEach(function(b) {
+            b.onclick = function() {
+                list.splice(Number(b.getAttribute('data-del-g')), 1);
+                localStorage.setItem('rf_ege_goals_v2', JSON.stringify(list));
+                renderNewGoals();
+            };
+        });
+    }
+
+    document.getElementById('nAddGoalBtn').onclick = function() {
+        const s = document.getElementById('nGoalSubj').value.trim();
+        const t = Number(document.getElementById('nGoalTarget').value) || 80;
+        const n = Number(document.getElementById('nGoalNow').value) || 50;
+        if (!s) return alert('Введите название предмета!');
+        const list = JSON.parse(localStorage.getItem('rf_ege_goals_v2') || '[]');
+        list.push({ s: s, t: t, n: n });
+        localStorage.setItem('rf_ege_goals_v2', JSON.stringify(list));
+        document.getElementById('nGoalSubj').value = '';
+        renderNewGoals();
+    };
+    renderNewGoals();
+})();
+</script>
+<script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    // ЭКРАН 2: Сумма баллов + Индивидуальные достижения (с лимитом +10 баллов)
+    const sumSec = document.createElement('div');
+    sumSec.id = 'vNewEgeSum';
+    sumSec.className = 'view hidden';
+    sumSec.innerHTML =
+        '<div class="card" style="text-align:left;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">📊 Конкурсная сумма баллов ЕГЭ + Индивидуальные достижения (ИД)</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Введите баллы по трем предметам ЕГЭ и отметьте свои достижения (максимум +10 баллов к сумме):</p>' +
+
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:14px;">' +
+                '<div><div style="font-size:11px;color:var(--muted);margin-bottom:3px;">Предмет 1 (Русский)</div><input id="ns1" type="number" min="0" max="100" value="84"></div>' +
+                '<div><div style="font-size:11px;color:var(--muted);margin-bottom:3px;">Предмет 2 (Профиль)</div><input id="ns2" type="number" min="0" max="100" value="80"></div>' +
+                '<div><div style="font-size:11px;color:var(--muted);margin-bottom:3px;">Предмет 3 (Выбор)</div><input id="ns3" type="number" min="0" max="100" value="86"></div>' +
+            '</div>' +
+
+            '<div style="background:var(--inner);padding:12px;border-radius:12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;">' +
+                '<strong style="color:var(--emerald);">🏅 Отметьте ваши индивидуальные достижения:</strong>' +
+                '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" class="nid-chk" value="5" checked style="width:auto;"> Аттестат с отличием / Золотая или серебряная медаль (+5 б.)</label>' +
+                '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" class="nid-chk" value="2" checked style="width:auto;"> Золотой, серебряный или бронзовый значок ГТО (+2 б.)</label>' +
+                '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" class="nid-chk" value="2" style="width:auto;"> Волонтерская книжка (от 100 часов) (+2 б.)</label>' +
+                '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="checkbox" class="nid-chk" value="3" style="width:auto;"> Итоговое сочинение / Предпрофессиональный экзамен (+3 б.)</label>' +
+            '</div>' +
+
+            '<div id="nSumTotalBox" style="background:rgba(56,189,248,0.12);border:1px solid var(--cyan);padding:14px;border-radius:12px;">' +
+                '<div style="font-size:20px;font-weight:800;color:var(--cyan);">Итоговая сумма: 257 баллов (250 ЕГЭ + 7 ИД)</div>' +
+                '<div style="font-size:12.5px;color:var(--emerald);margin-top:4px;">Отличный конкурсный результат — уверенные шансы на бюджет в сильные вузы!</div>' +
+            '</div>' +
+        '</div>';
+
+    wrap.insertBefore(sumSec, wrap.lastElementChild);
+
+    function calcNewTotal() {
+        const s1 = Math.min(100, Math.max(0, Number(document.getElementById('ns1').value) || 0));
+        const s2 = Math.min(100, Math.max(0, Number(document.getElementById('ns2').value) || 0));
+        const s3 = Math.min(100, Math.max(0, Number(document.getElementById('ns3').value) || 0));
+        let idRaw = 0;
+        sumSec.querySelectorAll('.nid-chk:checked').forEach(function(c) { idRaw += Number(c.value); });
+        const idBonus = Math.min(10, idRaw);
+        const total = s1 + s2 + s3 + idBonus;
+
+        let verdict = 'Хорошая база для поступления на региональный бюджет или целевое.';
+        if (total >= 265) verdict = 'Топовый результат — открыты двери в ведущие вузы Москвы, СПб и России!';
+        else if (total >= 235) verdict = 'Отличный конкурсный результат — уверенные шансы на бюджет в сильные вузы!';
+
+        document.getElementById('nSumTotalBox').innerHTML =
+            '<div style="font-size:20px;font-weight:800;color:var(--cyan);">Итоговая сумма: ' + total + ' баллов (' + (s1 + s2 + s3) + ' ЕГЭ + ' + idBonus + ' ИД' + (idRaw > 10 ? ', сработал лимит 10 б.' : '') + ')</div>' +
+            '<div style="font-size:12.5px;color:var(--emerald);margin-top:4px;">' + verdict + '</div>';
+    }
+
+    Array.of('ns1', 'ns2', 'ns3').forEach(function(id) { document.getElementById(id).oninput = calcNewTotal; });
+    sumSec.querySelectorAll('.nid-chk').forEach(function(c) { c.onchange = calcNewTotal; });
+
+    // Прямой перехватчик кликов с максимальным приоритетом
+    window.addEventListener('click', function(e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const txt = btn.textContent.trim();
+
+        if (txt.includes('Калькулятор баллов и цели')) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            const modal = document.getElementById('cleanShelvesModal');
+            if (modal) modal.classList.add('hidden');
+            document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+            const ve = document.getElementById('vEge'); if (ve) ve.classList.add('hidden');
+            document.getElementById('vNewEgeCalc').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        } else if (txt.includes('Сумма баллов + ИД')) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            const modal = document.getElementById('cleanShelvesModal');
+            if (modal) modal.classList.add('hidden');
+            document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+            const ve = document.getElementById('vEge'); if (ve) ve.classList.add('hidden');
+            document.getElementById('vNewEgeSum').classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+    }, true);
+})();
+</script>
 </body>
 </html>
