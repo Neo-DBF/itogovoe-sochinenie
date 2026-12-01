@@ -854,47 +854,35 @@ setInterval(tick, 1000);
     const pEl = visCnt.parentElement;
     const uniqRow = document.createElement('p');
     uniqRow.style.marginBottom = '10px';
-    uniqRow.innerHTML = 'Всего уникальных устройств (за всё время): <strong id="uniqUsersCnt" style="color:var(--cyan);">считаем...</strong>';
+    uniqRow.innerHTML = 'Всего уникальных устройств (онлайн): <strong id="uniqUsersCnt" style="color:var(--cyan);">проверка...</strong>';
     pEl.insertAdjacentElement('afterend', uniqRow);
 
     const out = document.getElementById('uniqUsersCnt');
-    const isNew = !localStorage.getItem('rf_uniq_v2');
-    const action = isNew ? 'hit' : 'get';
-    const primaryUrl = 'https://jasoncameron.dev' + action + '/neo-dbf-itogovoe-2026/users';
+    const isNew = !localStorage.getItem('rf_uniq_v3');
+    const ctrl = new AbortController();
+    const timer = setTimeout(function() { ctrl.abort(); }, 3000);
 
-    fetch(primaryUrl, { cache: 'no-store' })
-        .then(function(r) {
-            if (!r.ok) throw new Error('status');
-            return r.json();
-        })
-        .then(function(data) {
-            if (data && typeof data.value === 'number') {
-                if (isNew) localStorage.setItem('rf_uniq_v2', '1');
-                out.textContent = data.value;
+    const url = isNew
+        ? 'https://counterapi.dev'
+        : 'https://counterapi.dev';
+
+    fetch(url, { signal: ctrl.signal, cache: 'no-store' })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            clearTimeout(timer);
+            if (d && typeof d.count === 'number') {
+                if (isNew) localStorage.setItem('rf_uniq_v3', '1');
+                out.textContent = d.count;
             } else {
-                throw new Error('format');
+                out.textContent = '1 (локально)';
             }
         })
         .catch(function() {
-            // Резервный сервер, если основной недоступен
-            const fbUrl = isNew
-                ? 'https://counterapi.dev'
-                : 'https://counterapi.dev';
-            fetch(fbUrl, { cache: 'no-store' })
-                .then(function(r) { return r.json(); })
-                .then(function(d) {
-                    if (d && typeof d.count === 'number') {
-                        if (isNew) localStorage.setItem('rf_uniq_v2', '1');
-                        out.textContent = d.count;
-                    } else {
-                        out.textContent = '1 (блокировщик рекламы в браузере)';
-                    }
-                })
-                .catch(function() {
-                    out.textContent = '1 (заблокировано браузером)';
-                });
+            clearTimeout(timer);
+            out.textContent = '1 (сервер статистики недоступен в сети РФ)';
         });
 })();
 </script>
+
 </body>
 </html>
