@@ -2000,5 +2000,230 @@ setInterval(tick, 1000);
     };
 })();
 </script>
+    <script>
+(function() {
+    const admBody = document.getElementById('admBody');
+    if (!admBody) return;
+
+    // 1. Создаем экран «Технические работы»
+    const maintOverlay = document.createElement('div');
+    maintOverlay.id = 'maintScreen';
+    maintOverlay.className = 'hidden';
+    maintOverlay.style.cssText = 'position:fixed;inset:0;background:radial-gradient(circle at center,#0f172a,#050814);z-index:9990;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;';
+    maintOverlay.innerHTML =
+        '<div class="card" style="max-width:480px;border-color:var(--cyan);">' +
+            '<div style="font-size:42px;margin-bottom:10px;">🛠</div>' +
+            '<h2 style="margin-bottom:8px;">Технические работы</h2>' +
+            '<p id="maintMsgDisplay" style="color:var(--muted);font-size:14px;line-height:1.5;margin-bottom:18px;">Администратор обновляет платформу. Скоро вернемся!</p>' +
+            '<button id="maintAdminBypass" style="font-size:12px;opacity:0.6;">Вход для Neo-DBF</button>' +
+        '</div>';
+    document.body.appendChild(maintOverlay);
+
+    document.getElementById('maintAdminBypass').onclick = function() {
+        const modal = document.getElementById('admModal');
+        if (modal) modal.classList.remove('hidden');
+    };
+
+    // 2. Добавляем интерфейс SuperAdmin в панель администратора
+    const superSec = document.createElement('div');
+    superSec.innerHTML =
+        '<hr style="margin:14px 0;border-color:var(--border);">' +
+        '<h3 style="color:var(--emerald);margin-bottom:10px;">🛡 Центр управления системой (SuperAdmin)</h3>' +
+
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:10px;border-radius:12px;margin-bottom:10px;">' +
+            '<div style="font-size:13px;font-weight:700;margin-bottom:6px;">1. Режим «Технические работы»</div>' +
+            '<input id="maintInp" placeholder="Текст заглушки для пользователей..." style="margin-bottom:6px;">' +
+            '<button id="toggleMaintBtn" class="primary">Включить техработы</button>' +
+        '</div>' +
+
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:10px;border-radius:12px;margin-bottom:10px;">' +
+            '<div style="font-size:13px;font-weight:700;margin-bottom:6px;">2. Диспетчер модулей (Вкл / Выкл на сайте)</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;">' +
+                '<label style="cursor:pointer;"><input type="checkbox" class="mod-sw" data-mod="wave" checked style="width:auto;margin-right:4px;">Волна РФ</label>' +
+                '<label style="cursor:pointer;"><input type="checkbox" class="mod-sw" data-mod="breath" checked style="width:auto;margin-right:4px;">Дыхание 4-7-8</label>' +
+                '<label style="cursor:pointer;"><input type="checkbox" class="mod-sw" data-mod="ege" checked style="width:auto;margin-right:4px;">Раздел ЕГЭ 2027</label>' +
+                '<label style="cursor:pointer;"><input type="checkbox" class="mod-sw" data-mod="donate" checked style="width:auto;margin-right:4px;">Кнопка доната</label>' +
+                '<label style="cursor:pointer;"><input type="checkbox" class="mod-sw" data-mod="poster" checked style="width:auto;margin-right:4px;">Постер (.png)</label>' +
+                '<label style="cursor:pointer;"><input type="checkbox" class="mod-sw" data-mod="focus" checked style="width:auto;margin-right:4px;">Режим Фокус</label>' +
+            '</div>' +
+        '</div>' +
+
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:10px;border-radius:12px;margin-bottom:10px;">' +
+            '<div style="font-size:13px;font-weight:700;margin-bottom:6px;">3. Заголовок вкладки и свои ссылки в подвал</div>' +
+            '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
+                '<input id="siteTitleInp" placeholder="Название сайта во вкладке браузера...">' +
+                '<button id="saveSiteTitleBtn" class="primary">ОК</button>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
+                '<input id="linkNameInp" placeholder="Текст ссылки (напр. Telegram)" style="flex:1;">' +
+                '<input id="linkUrlInp" placeholder="https://..." style="flex:1;">' +
+                '<button id="addFooterLinkBtn" class="primary">+</button>' +
+            '</div>' +
+            '<div id="customLinksList" style="display:flex;flex-direction:column;gap:4px;"></div>' +
+        '</div>' +
+
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:10px;border-radius:12px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+                '<span style="font-size:13px;font-weight:700;">4. Журнал событий админа</span>' +
+                '<button id="clearLogsBtn" style="padding:2px 8px;font-size:11px;">Очистить</button>' +
+            '</div>' +
+            '<div id="adminLogsBox" style="max-height:90px;overflow-y:auto;font-size:11px;font-family:monospace;color:var(--muted);margin-bottom:8px;"></div>' +
+            '<button id="factoryResetBtn" style="width:100%;background:rgba(248,113,113,0.18);border-color:#f87171;color:#fca5a5;">⚠️ Полный сброс сайта до заводских настроек</button>' +
+        '</div>';
+
+    admBody.appendChild(superSec);
+
+    // 3. Логирование событий
+    function logEvent(msg) {
+        const logs = JSON.parse(localStorage.getItem('super_logs') || '[]');
+        const t = new Date().toLocaleTimeString('ru-RU');
+        logs.unshift('[' + t + '] ' + msg);
+        if (logs.length > 25) logs.pop();
+        localStorage.setItem('super_logs', JSON.stringify(logs));
+        renderLogs();
+    }
+
+    function renderLogs() {
+        const box = document.getElementById('adminLogsBox');
+        const logs = JSON.parse(localStorage.getItem('super_logs') || '[]');
+        box.innerHTML = logs.length ? logs.map(function(l) { return '<div>' + l + '</div>'; }).join('') : '<div>Событий пока нет</div>';
+    }
+
+    document.getElementById('clearLogsBtn').onclick = function() {
+        localStorage.removeItem('super_logs');
+        renderLogs();
+    };
+
+    // 4. Применение режима техработ
+    function applyMaint() {
+        const isOn = localStorage.getItem('super_maint_on') === '1';
+        const msg = localStorage.getItem('super_maint_msg') || 'Администратор обновляет платформу. Скоро вернемся!';
+        document.getElementById('maintInp').value = msg;
+        document.getElementById('maintMsgDisplay').textContent = msg;
+        const btn = document.getElementById('toggleMaintBtn');
+        if (isOn) {
+            maintOverlay.classList.remove('hidden');
+            btn.textContent = 'Выключить техработы (Открыть сайт)';
+            btn.style.background = '#f87171';
+        } else {
+            maintOverlay.classList.add('hidden');
+            btn.textContent = 'Включить техработы';
+            btn.style.background = 'var(--cyan)';
+        }
+    }
+
+    document.getElementById('toggleMaintBtn').onclick = function() {
+        const next = localStorage.getItem('super_maint_on') !== '1';
+        localStorage.setItem('super_maint_on', next ? '1' : '0');
+        localStorage.setItem('super_maint_msg', document.getElementById('maintInp').value.trim() || 'Идут технические работы.');
+        logEvent(next ? 'Включен режим техработ' : 'Выключен режим техработ');
+        applyMaint();
+    };
+
+    // 5. Диспетчер модулей
+    function applyModules() {
+        const cfg = JSON.parse(localStorage.getItem('super_modules') || '{}');
+        document.querySelectorAll('.mod-sw').forEach(function(sw) {
+            const mod = sw.getAttribute('data-mod');
+            const enabled = Reflect.get(cfg, mod) !== false;
+            sw.checked = enabled;
+
+            if (mod === 'wave') {
+                const wg = document.getElementById('waveGrid');
+                if (wg && wg.parentElement) wg.parentElement.classList.toggle('hidden', !enabled);
+            } else if (mod === 'breath') {
+                const bb = document.getElementById('toggleBreathBtn');
+                if (bb && bb.parentElement) bb.parentElement.classList.toggle('hidden', !enabled);
+            } else if (mod === 'ege') {
+                const em = document.getElementById('examModeSel');
+                if (em && em.parentElement) em.parentElement.classList.toggle('hidden', !enabled);
+            } else if (mod === 'donate') {
+                const db = document.getElementById('donOpenBtn');
+                if (db) db.classList.toggle('hidden', !enabled);
+            } else if (mod === 'poster') {
+                document.querySelectorAll('#mCard button').forEach(function(b) {
+                    if (b.textContent.includes('постер')) b.classList.toggle('hidden', !enabled);
+                });
+            } else if (mod === 'focus') {
+                document.querySelectorAll('.bar button').forEach(function(b) {
+                    if (b.textContent.includes('Фокус')) b.classList.toggle('hidden', !enabled);
+                });
+            }
+        });
+    }
+
+    document.querySelectorAll('.mod-sw').forEach(function(sw) {
+        sw.onchange = function() {
+            const cfg = JSON.parse(localStorage.getItem('super_modules') || '{}');
+            const mod = sw.getAttribute('data-mod');
+            Reflect.set(cfg, mod, sw.checked);
+            localStorage.setItem('super_modules', JSON.stringify(cfg));
+            logEvent('Модуль «' + mod + '»: ' + (sw.checked ? 'ВКЛ' : 'ВЫКЛ'));
+            applyModules();
+        };
+    });
+
+    // 6. Заголовок вкладки и кастомные ссылки в подвале
+    const savedTitle = localStorage.getItem('super_site_title');
+    if (savedTitle) document.title = savedTitle;
+    document.getElementById('siteTitleInp').value = document.title;
+
+    document.getElementById('saveSiteTitleBtn').onclick = function() {
+        const val = document.getElementById('siteTitleInp').value.trim();
+if (!val) return;
+document.title = val;
+localStorage.setItem('super_site_title', val);
+logEvent('Изменен заголовок вкладки на «' + val + '»');
+};
+const footerInfo = document.querySelector('.wrap > .bar:last-of-type > div') || document.querySelector('footer > div');
+const customLinksSpan = document.createElement('span');
+if (footerInfo) footerInfo.appendChild(customLinksSpan);
+function renderCustomLinks() {
+const links = JSON.parse(localStorage.getItem('super_links') || '[]');
+customLinksSpan.innerHTML = links.map(function(l) {
+return ' • ' + l.name + '';
+}).join('');
+const listEl = document.getElementById('customLinksList');
+listEl.innerHTML = links.map(function(l, i) {
+return '' +
+'' + l.name + ' (' + l.url + ')' +
+'✕' +
+'';
+}).join('');
+listEl.querySelectorAll('button').forEach(function(b) {
+b.onclick = function() {
+const arr = JSON.parse(localStorage.getItem('super_links') || '[]');
+arr.splice(Number(b.getAttribute('data-del-lnk')), 1);
+localStorage.setItem('super_links', JSON.stringify(arr));
+logEvent('Удалена ссылка из подвала');
+renderCustomLinks();
+};
+});
+}
+document.getElementById('addFooterLinkBtn').onclick = function() {
+const name = document.getElementById('linkNameInp').value.trim();
+const url = document.getElementById('linkUrlInp').value.trim();
+if (!name || !url) return;
+const arr = JSON.parse(localStorage.getItem('super_links') || '[]');
+arr.push({ name: name, url: url.startsWith('http') ? url : 'https://' + url });
+localStorage.setItem('super_links', JSON.stringify(arr));
+document.getElementById('linkNameInp').value = '';
+document.getElementById('linkUrlInp').value = '';
+logEvent('Добавлена ссылка «' + name + '»');
+renderCustomLinks();
+};
+// 7. Полный сброс
+document.getElementById('factoryResetBtn').onclick = function() {
+if (!confirm('Точно удалить все ваши настройки, блоки, цвета и сбросить сайт к исходному виду?')) return;
+localStorage.clear();
+location.reload();
+};
+applyMaint();
+renderCustomLinks();
+renderLogs();
+setTimeout(applyModules, 300);
+})();
+</script>
 </body>
 </html>
+
