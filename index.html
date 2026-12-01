@@ -845,5 +845,40 @@ setInterval(tick, 1000);
     }
 })();
 </script>
+    <script>
+(function() {
+    const admBody = document.getElementById('admBody');
+    const visCnt = document.getElementById('visCnt');
+    if (!admBody || !visCnt) return;
+
+    // Добавляем строку для уникальных устройств в админ-панель
+    const pEl = visCnt.parentElement;
+    const uniqRow = document.createElement('p');
+    uniqRow.style.marginBottom = '10px';
+    uniqRow.innerHTML = 'Уникальных посетителей (все устройства): <strong id="uniqUsersCnt" style="color:var(--cyan);">загрузка...</strong>';
+    pEl.insertAdjacentElement('afterend', uniqRow);
+
+    const NS = 'neo-dbf-itogovoe-sochinenie-2026';
+    const KEY = 'unique-devices';
+    const isNewDevice = !localStorage.getItem('rf_device_counted');
+
+    // Если это новое устройство — увеличиваем счетчик (+1), если уже заходил — просто читаем цифру
+    const url = isNewDevice
+        ? 'https://counterapi.dev' + NS + '/' + KEY + '/up'
+        : 'https://counterapi.dev' + NS + '/' + KEY;
+
+    fetch(url)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (isNewDevice && data && typeof data.count === 'number') {
+                localStorage.setItem('rf_device_counted', '1');
+            }
+            document.getElementById('uniqUsersCnt').textContent = (data && data.count) ? data.count : '1';
+        })
+        .catch(function() {
+            document.getElementById('uniqUsersCnt').textContent = 'офлайн (нет сети)';
+        });
+})();
+</script>
 </body>
 </html>
