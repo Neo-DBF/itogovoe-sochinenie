@@ -2948,5 +2948,77 @@ setTimeout(applyModules, 300);
     };
 })();
 </script>
+    <script>
+(function() {
+    const admBody = document.getElementById('admBody');
+    const starBtn = document.getElementById('newStarQuoteBtn');
+    const starBox = document.getElementById('starQuoteBox');
+    if (!admBody) return;
+
+    // 1. Добавляем редактор мотивашек в Админ-панель
+    const motAdminSec = document.createElement('div');
+    motAdminSec.innerHTML =
+        '<hr style="margin:14px 0;border-color:var(--border);">' +
+        '<h4 style="margin-bottom:6px;">🌟 Редактор мотивашек (ЕГЭ и Звезды)</h4>' +
+        '<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Добавляйте свои цитаты и забавные фразы для карточек удачи в разделе ЕГЭ:</div>' +
+        '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
+            '<input id="newMotivInp" placeholder="Новая фраза от составителей или звезд..." style="flex:1;">' +
+            '<button id="addMotivBtn" class="primary">+</button>' +
+        '</div>' +
+        '<div id="customMotivList" style="display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto;"></div>';
+    admBody.appendChild(motAdminSec);
+
+    function getCustomMotivs() {
+        return JSON.parse(localStorage.getItem('rf_custom_motivs') || '[]');
+    }
+
+    function renderMotivList() {
+        const list = getCustomMotivs();
+        const box = document.getElementById('customMotivList');
+        box.innerHTML = list.length ? list.map(function(txt, i) {
+            return '<div style="display:flex;justify-content:space-between;align-items:center;background:var(--inner);padding:5px 8px;border-radius:8px;font-size:12px;">' +
+                '<span>' + txt + '</span>' +
+                '<button data-del-mot="' + i + '" style="border:none;background:none;color:#f87171;padding:0 6px;">✕</button>' +
+            '</div>';
+        }).join('') : '<div style="font-size:11px;color:var(--muted);">Своих фраз пока нет (используются стандартные).</div>';
+
+        box.querySelectorAll('button').forEach(function(b) {
+            b.onclick = function() {
+                const arr = getCustomMotivs();
+                arr.splice(Number(b.getAttribute('data-del-mot')), 1);
+                localStorage.setItem('rf_custom_motivs', JSON.stringify(arr));
+                renderMotivList();
+            };
+        });
+    }
+
+    document.getElementById('addMotivBtn').onclick = function() {
+        const inp = document.getElementById('newMotivInp');
+        const val = inp.value.trim();
+        if (!val) return;
+        const arr = getCustomMotivs();
+        arr.push(val);
+        localStorage.setItem('rf_custom_motivs', JSON.stringify(arr));
+        inp.value = '';
+        renderMotivList();
+        if (starBox) starBox.textContent = val;
+    };
+
+    // 2. Подключаем пользовательские мотивашки к кнопке «Вытянуть карточку удачи» в разделе ЕГЭ
+    if (starBtn && starBox) {
+        const origClick = starBtn.onclick;
+        starBtn.onclick = function() {
+            const custom = getCustomMotivs();
+            if (custom.length > 0 && Math.random() < 0.65) {
+                starBox.textContent = custom.at(Math.floor(Math.random() * custom.length));
+            } else if (origClick) {
+                origClick();
+            }
+        };
+    }
+
+    renderMotivList();
+})();
+</script>
 </body>
 </html>
