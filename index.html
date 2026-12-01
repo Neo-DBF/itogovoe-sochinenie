@@ -10006,5 +10006,62 @@ button.primary {
     }, true);
 })();
 </script>
+    <script>
+(function() {
+    // 1. Убираем старые пустые заплатки
+    document.querySelectorAll('#vLiveEgeTool, #vEgeCleanCalc, #vEgeCleanSum').forEach(function(el) { el.remove(); });
+
+    // 2. Функция, которая открывает #vEge и показывает нужную оригинальную карточку по её содержимому
+    function openRealEgeSection(type) {
+        const modal = document.getElementById('cleanShelvesModal');
+        if (modal) modal.classList.add('hidden');
+
+        document.querySelectorAll('.view, .custom-view').forEach(function(v) {
+            v.classList.add('hidden');
+        });
+
+        const vEge = document.getElementById('vEge');
+        if (!vEge) return;
+        vEge.classList.remove('hidden');
+
+        const cards = Array.from(vEge.children);
+        cards.forEach(function(card, idx) {
+            const txt = card.textContent || '';
+            // Определяем тип каждой карточки внутри #vEge
+            const isScaleOrGoals = txt.includes('Перевод') || txt.includes('первичн') || txt.includes('Трекер') || txt.includes('цел') || idx === 1;
+            const isSumOrId = txt.includes('Сумма') || txt.includes('ИД') || txt.includes('медаль') || txt.includes('ГТО') || idx === 2;
+            const isMotiv = txt.includes('Звезды') || txt.includes('Шар') || idx >= 3;
+            const isTimers = !isScaleOrGoals && !isSumOrId && !isMotiv;
+
+            if (type === 'timers') card.classList.toggle('hidden', !isTimers);
+            else if (type === 'calc') card.classList.toggle('hidden', !isScaleOrGoals);
+            else if (type === 'sum') card.classList.toggle('hidden', !isSumOrId);
+            else if (type === 'motiv') card.classList.toggle('hidden', !isMotiv);
+        });
+        window.scrollTo(0, 0);
+    }
+
+    // 3. Перехватываем клик на уровне всего документа (capture: true), чтобы обойти любые старые обработчики
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const txt = btn.textContent.trim();
+
+        if (txt.includes('Таймеры, карта и ФИПИ')) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            openRealEgeSection('timers');
+        } else if (txt.includes('Калькулятор баллов и цели')) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            openRealEgeSection('calc');
+        } else if (txt.includes('Сумма баллов + ИД')) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            openRealEgeSection('sum');
+        } else if (txt.includes('Звезды и Шар судьбы')) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            openRealEgeSection('motiv');
+        }
+    }, true);
+})();
+</script>
 </body>
 </html>
