@@ -190,42 +190,64 @@
                     <span class="stat-lbl">Открытий на этом ПК</span>
                 </div>
             </div>
+                        <div class="admin-block">
+                <h4>1. Важное объявление сверху страницы</h4>
+                <input type="text" id="adminAlertInput" class="glass-input" placeholder="Например: Сбор у школы в 08:45, не забудьте паспорта!">
+                <div class="btn-row">
+                    <button class="primary-btn sm" id="saveAlertBtn">Опубликовать</button>
+                    <button class="secondary-btn sm" id="clearAlertBtn">Скрыть</button>
+                </div>
+            </div>
 
             <div class="admin-block">
-                <h4>1. Важное объявление сверху страницы</h4>
-Используйте код с осторожностью.
-Опубликовать
-Скрыть
+                <h4>2. Напутствие / Цитата под таймером</h4>
+                <input type="text" id="adminQuoteInput" class="glass-input" placeholder="Текст мотивации для выпускников...">
+                <button class="primary-btn sm" id="saveQuoteBtn">Сохранить фразу</button>
+            </div>
 
-2. Напутствие / Цитата под таймером
+            <div class="admin-block">
+                <h4>3. Ручной перенос даты этапа</h4>
+                <div class="grid-2">
+                    <select id="adminStageSelect" class="glass-select full">
+                        <option value="0">Основной срок (декабрь)</option>
+                        <option value="1">Доп. срок №1 (февраль)</option>
+                        <option value="2">Доп. срок №2 (апрель)</option>
+                    </select>
+                    <input type="datetime-local" id="adminCustomDate" class="glass-input">
+                </div>
+                <div class="btn-row">
+                    <button class="primary-btn sm" id="saveDateBtn">Применить дату</button>
+                    <button class="secondary-btn sm" id="resetDatesBtn">Вернуть авто-даты</button>
+                </div>
+            </div>
 
-Сохранить фразу
-3. Ручной перенос даты этапа
+            <div class="admin-block">
+                <h4>4. Редактор чеклиста</h4>
+                <div class="grid-2">
+                    <input type="text" id="newCheckTitle" class="glass-input" placeholder="Название пункта">
+                    <input type="text" id="newCheckNote" class="glass-input" placeholder="Короткое пояснение">
+                </div>
+                <button class="primary-btn sm" id="addCheckBtn">Добавить пункт</button>
+                <div class="admin-check-list" id="adminCheckList">Список пунктов</div>
+            </div>
 
+            <div class="admin-block">
+                <h4>5. Инструменты и безопасность</h4>
+                <div class="btn-row wrap">
+                    <button class="secondary-btn sm" id="testExamBtn">Тест режима экзамена (3ч 55м)</button>
+                    <button class="secondary-btn sm" id="exportConfigBtn">Экспорт настроек (JSON)</button>
+                    <button class="secondary-btn sm" id="importConfigBtn">Импорт настроек</button>
+                </div>
+                <div class="grid-2 mt-10">
+                    <input type="password" id="newPassInput" class="glass-input" placeholder="Новый пароль админа">
+                    <button class="primary-btn sm" id="changePassBtn">Сменить пароль</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
-Основной срок (декабрь)
-Доп. срок №1 (февраль)
-Доп. срок №2 (апрель)
-
-
-
-
-Применить дату
-Вернуть авто-даты
-
-4. Редактор чеклиста
-
-
-
-
-Добавить пункт
-Список пунктов
-5. Инструменты и безопасность
-
-Тест режима экзамена (3ч 55м)
-Экспорт настроек (JSON)
-Импорт настроек
-
-
-
-Сменить пароль
+<script src="./app.js?v=3"></script>
+<script src="./expert.js?v=3"></script>
+</body>
+</html>
