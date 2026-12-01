@@ -438,52 +438,65 @@ requestAnimationFrame(animateBg);
 // ==========================================
 // 7. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
 // ==========================================
-window.addEventListener('DOMContentLoaded', () => {
-const params = new URLSearchParams(window.location.search);
-const urlTz = params.get('tz');
-if (urlTz) localStorage.setItem(KEYS.TZ, urlTz);
-const savedTz = localStorage.getItem(KEYS.TZ) || '4';
-const tzSelect = document.getElementById('tzSelect');
-tzSelect.value = savedTz;
-tzSelect.addEventListener('change', () => {
-localStorage.setItem(KEYS.TZ, tzSelect.value);
-updateAll();
-});
-const savedTheme = localStorage.getItem(KEYS.THEME) || 'winter';
-const themeSelect = document.getElementById('themeSelect');
-themeSelect.value = savedTheme;
-document.documentElement.setAttribute('data-theme', savedTheme);
-themeSelect.addEventListener('change', () => {
-localStorage.setItem(KEYS.THEME, themeSelect.value);
-document.documentElement.setAttribute('data-theme', themeSelect.value);
-initParticles();
-});
-document.querySelectorAll('.nav-btn').forEach(btn => {
-btn.addEventListener('click', () => {
-document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-document.querySelectorAll('.section-view').forEach(s => s.classList.add('hidden'));
-btn.classList.add('active');
-document.getElementById(btn.dataset.section).classList.remove('hidden');
-});
-});
-document.getElementById('shareBtn').addEventListener('click', () => {
-const url = new URL(window.location.href);
-url.searchParams.set('tz', tzSelect.value);
-navigator.clipboard.writeText(url.toString());
-const btn = document.getElementById('shareBtn');
-btn.textContent = 'Ссылка скопирована!';
-setTimeout(() => { btn.textContent = 'Поделиться'; }, 2000);
-});
-const stages = getStages();
-const nextIdx = stages.findIndex(st => (st.startMs + EXAM_DURATION_MS) > Date.now());
-if (nextIdx !== -1) currentStageIdx = nextIdx;
-applyBannerAndQuote();
-renderChecklist();
-renderStaticSections();
-initAdmin();
-updateAll();
-setInterval(updateTimer, 1000);
-window.addEventListener('resize', initParticles);
-initParticles();
-animateBg();
-});
+function startApp() {
+    const params = new URLSearchParams(window.location.search);
+    const urlTz = params.get('tz');
+    if (urlTz) localStorage.setItem(KEYS.TZ, urlTz);
+
+    const savedTz = localStorage.getItem(KEYS.TZ) || '4';
+    const tzSelect = document.getElementById('tzSelect');
+    tzSelect.value = savedTz;
+    tzSelect.addEventListener('change', () => {
+        localStorage.setItem(KEYS.TZ, tzSelect.value);
+        updateAll();
+    });
+
+    const savedTheme = localStorage.getItem(KEYS.THEME) || 'winter';
+    const themeSelect = document.getElementById('themeSelect');
+    themeSelect.value = savedTheme;
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    themeSelect.addEventListener('change', () => {
+        localStorage.setItem(KEYS.THEME, themeSelect.value);
+        document.documentElement.setAttribute('data-theme', themeSelect.value);
+        initParticles();
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.section-view').forEach(s => s.classList.add('hidden'));
+            btn.classList.add('active');
+            document.getElementById(btn.dataset.section).classList.remove('hidden');
+        });
+    });
+
+    document.getElementById('shareBtn').addEventListener('click', () => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('tz', tzSelect.value);
+        navigator.clipboard.writeText(url.toString());
+        const btn = document.getElementById('shareBtn');
+        btn.textContent = 'Ссылка скопирована!';
+        setTimeout(() => { btn.textContent = 'Поделиться'; }, 2000);
+    });
+
+    const stages = getStages();
+    const nextIdx = stages.findIndex(st => (st.startMs + EXAM_DURATION_MS) > Date.now());
+    if (nextIdx !== -1) currentStageIdx = nextIdx;
+
+    applyBannerAndQuote();
+    renderChecklist();
+    renderStaticSections();
+    initAdmin();
+    updateAll();
+    setInterval(updateTimer, 1000);
+
+    window.addEventListener('resize', initParticles);
+    initParticles();
+    animateBg();
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startApp);
+} else {
+    startApp();
+}
