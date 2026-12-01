@@ -1907,5 +1907,98 @@ setInterval(tick, 1000);
     calcAdmission();
 })();
 </script>
+    <script>
+(function() {
+    const topBar = document.querySelector('.bar');
+    const mCard = document.getElementById('mCard');
+    if (!topBar || !mCard) return;
+
+    // 1. КНОПКА «? ГИД ПО САЙТУ» В ШАПКЕ + МОДАЛЬНОЕ ОКНО ПУТЕВОДИТЕЛЯ
+    const guideBtn = document.createElement('button');
+    guideBtn.textContent = '? Гид';
+    topBar.appendChild(guideBtn);
+
+    const guideModal = document.createElement('div');
+    guideModal.className = 'modal hidden';
+    guideModal.innerHTML =
+        '<div class="card" style="text-align:left;max-width:520px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+                '<h3>🧭 Путеводитель по платформе</h3>' +
+                '<button id="closeGuideBtn">✕</button>' +
+            '</div>' +
+            '<div style="display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45;color:var(--muted);">' +
+                '<div class="item" style="cursor:default;"><strong style="color:var(--cyan);">⏱ Таймер и Волна РФ:</strong> обратный отсчет по 11 часовым поясам, переход в режим экзамена (3 ч 55 мин) в 10:00, карта волны по России и скачивание постера (.png).</div>' +
+                '<div class="item" style="cursor:default;"><strong style="color:var(--cyan);">📚 Умный поиск аргументов:</strong> фильтрация универсальных произведений по проблемам (война, семья, честь, совесть).</div>' +
+                '<div class="item" style="cursor:default;"><strong style="color:var(--cyan);">📝 Боевой симулятор и озвучка:</strong> тренировка на 3 ч 55 мин с блокировкой шпаргалок, проверка по Т1 и К1–К5, озвучка текста вслух и калькулятор переписывания в бланк.</div>' +
+                '<div class="item" style="cursor:default;"><strong style="color:var(--cyan);">🎓 Режим «ЕГЭ 2027» (в шапке):</strong> таймеры по всем 11 предметам, калькулятор 100-балльной шкалы, трекер целей и расчет баллов для вуза.</div>' +
+                '<div class="item" style="cursor:default;"><strong style="color:var(--cyan);">🧘 Антистресс и Фокус:</strong> дыхательная практика 4–7–8, генератор шума дождя и режим настенных часов.</div>' +
+            '</div>' +
+        '</div>';
+    document.body.appendChild(guideModal);
+
+    guideBtn.onclick = function() { guideModal.classList.remove('hidden'); };
+    document.getElementById('closeGuideBtn').onclick = function() { guideModal.classList.add('hidden'); };
+
+    // 2. ТРЕНАЖЕР ДЫХАНИЯ «АНТИСТРЕСС 4–7–8» ПОД ТАЙМЕРОМ
+    const breathWrap = document.createElement('div');
+    breathWrap.style.cssText = 'margin-top:12px;padding-top:12px;border-top:1px solid var(--border);';
+    breathWrap.innerHTML =
+        '<button id="toggleBreathBtn">🧘 Дыхание Антистресс (4–7–8)</button>' +
+        '<div id="breathBox" class="hidden" style="margin-top:12px;padding:14px;background:var(--inner);border-radius:14px;">' +
+            '<div id="breathCircle" style="width:76px;height:76px;margin:0 auto 10px;border-radius:50%;background:rgba(56,189,248,0.2);border:2px solid var(--cyan);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--cyan);transition:transform 4s ease-in-out;">4</div>' +
+            '<div id="breathPhase" style="font-size:14px;font-weight:700;color:var(--text);">Готовы? Нажмите Старт</div>' +
+            '<div style="font-size:12px;color:var(--muted);margin-top:4px;">4 сек вдох • 7 сек задержка • 8 сек плавный выдох</div>' +
+        '</div>';
+    mCard.appendChild(breathWrap);
+
+    let breathTimer = null;
+    let breathActive = false;
+
+    document.getElementById('toggleBreathBtn').onclick = function() {
+        const box = document.getElementById('breathBox');
+        const circle = document.getElementById('breathCircle');
+        const phase = document.getElementById('breathPhase');
+
+        if (breathActive) {
+            breathActive = false;
+            clearInterval(breathTimer);
+            box.classList.add('hidden');
+            this.textContent = '🧘 Дыхание Антистресс (4–7–8)';
+            circle.style.transform = 'scale(1)';
+            return;
+        }
+
+        breathActive = true;
+        box.classList.remove('hidden');
+        this.textContent = '⏹ Остановить дыхание';
+
+        let sec = 0; // цикл 19 секунд: 0..3 вдох, 4..10 задержка, 11..18 выдох
+        function step() {
+            const pos = sec % 19;
+            if (pos < 4) {
+                phase.textContent = 'Медленный вдох носом...';
+                phase.style.color = 'var(--cyan)';
+                circle.textContent = 4 - pos;
+                circle.style.transition = 'transform 4s ease-out';
+                circle.style.transform = 'scale(1.32)';
+            } else if (pos < 11) {
+                phase.textContent = 'Задержите дыхание...';
+                phase.style.color = '#facc15';
+                circle.textContent = 11 - pos;
+            } else {
+                phase.textContent = 'Плавный выдох ртом...';
+                phase.style.color = 'var(--emerald)';
+                circle.textContent = 19 - pos;
+                circle.style.transition = 'transform 8s ease-in-out';
+                circle.style.transform = 'scale(0.88)';
+            }
+            sec++;
+        }
+
+        step();
+        breathTimer = setInterval(step, 1000);
+    };
+})();
+</script>
 </body>
 </html>
