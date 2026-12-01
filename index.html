@@ -4090,5 +4090,1435 @@ createInteractiveMapWidget(vEge.firstElementChild, 1, true);
     restoreExtraMenu();
 })();
 </script>
+    <script>
+(function() {
+    const mCard = document.getElementById('mCard');
+    if (!mCard) return;
+
+    // Удаляем старую пустую карточку, если она осталась от прошлых вставок
+    const oldHol = document.getElementById('holidayBannerCard');
+    if (oldHol) oldHol.remove();
+
+    const DAYS_DB = {
+        '12-01': {
+            icon: '🌙',
+            title: 'Канун Итогового сочинения!',
+            text: 'Уже завтра в 10:00 старт! Проверь паспорт и черные гелевые ручки, отложи конспекты и хорошо выспись — ты готов на 100%!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.35), transparent 50%), radial-gradient(circle at 80% 80%, rgba(56,189,248,0.3), transparent 50%), linear-gradient(180deg, #050816, #0c142e)'
+        },
+        '12-02': {
+            icon: '✍️',
+            title: 'Сегодня день Итогового сочинения!',
+            text: 'Ни пуха ни пера! Пусть попадется идеальная тема, аргументы вспомнятся сами, а слов будет с запасом (350+). Зачет уже в кармане!',
+            bg: 'radial-gradient(circle at 20% 15%, rgba(52,211,153,0.38), transparent 50%), radial-gradient(circle at 85% 80%, rgba(250,204,21,0.25), transparent 50%), linear-gradient(180deg, #04120e, #0a1f1c)'
+        },
+        '12-31': {
+            icon: '🎄',
+            title: 'С наступающим Новым годом!',
+            text: 'Пусть в новом году все варианты КИМов будут легкими, на пробниках приходят заветные сотки, а мечты о поступлении сбываются!',
+            bg: 'radial-gradient(circle at 15% 15%, rgba(250,204,21,0.32), transparent 45%), radial-gradient(circle at 85% 75%, rgba(239,68,68,0.3), transparent 50%), linear-gradient(180deg, #0b091c, #18102b)'
+        },
+        '01-01': {
+            icon: '🥂',
+            title: 'С Новым годом, выпускник!',
+            text: 'Новый год — год твоих главных побед и поступления в вуз мечты!',
+            bg: 'radial-gradient(circle at 15% 15%, rgba(250,204,21,0.32), transparent 45%), radial-gradient(circle at 85% 75%, rgba(56,189,248,0.3), transparent 50%), linear-gradient(180deg, #070b1e, #111836)'
+        },
+        '02-14': {
+            icon: '💖',
+            title: 'С Днем всех влюбленных!',
+            text: 'Пусть твоя любовь к выбранным предметам и вузу мечты будет взаимной!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(244,114,182,0.36), transparent 50%), radial-gradient(circle at 80% 80%, rgba(168,85,247,0.3), transparent 50%), linear-gradient(180deg, #160718, #240c29)'
+        },
+        '02-23': {
+            icon: '🛡️',
+            title: 'С 23 Февраля!',
+            text: 'Железной выдержки, стальных нервов и уверенности на всех предстоящих испытаниях!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(34,197,94,0.28), transparent 50%), radial-gradient(circle at 80% 80%, rgba(56,189,248,0.25), transparent 50%), linear-gradient(180deg, #06120c, #0d1f18)'
+        },
+        '03-08': {
+            icon: '🌷',
+            title: 'С Международным женским днем 8 Марта!',
+            text: 'Весеннего настроения, вдохновения и самых легких вариантов на экзаменах!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(244,114,182,0.35), transparent 50%), radial-gradient(circle at 80% 70%, rgba(251,191,36,0.25), transparent 50%), linear-gradient(180deg, #17091a, #261029)'
+        },
+        '05-24': {
+            icon: '⚗️',
+            title: 'Сегодня ЕГЭ по Истории, Химии и Литературе!',
+            text: 'Главное — не перепутать Петра I с Петром III и не лить воду в кислоту! Удачи!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(168,85,247,0.35), transparent 50%), radial-gradient(circle at 80% 80%, rgba(56,189,248,0.25), transparent 50%), linear-gradient(180deg, #0e071c, #190e30)'
+        },
+        '05-28': {
+            icon: '✒️',
+            title: 'Сегодня ЕГЭ по Русскому языку!',
+            text: 'Помни: «в течение» дня пишется с Е, а твои 90+ баллов уже ждут тебя!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(56,189,248,0.36), transparent 50%), radial-gradient(circle at 80% 80%, rgba(99,102,241,0.3), transparent 50%), linear-gradient(180deg, #060d21, #0d193b)'
+        },
+        '06-01': {
+            icon: '☀️',
+            title: 'С началом лета и ЕГЭ по Математике!',
+            text: 'Поздравляем с 1 июня! Не забудь про ОДЗ и проверь знаки в производных!',
+            bg: 'radial-gradient(circle at 20% 15%, rgba(250,204,21,0.32), transparent 50%), radial-gradient(circle at 80% 80%, rgba(45,212,191,0.32), transparent 50%), linear-gradient(180deg, #07171a, #0e292b)'
+        },
+        '06-04': {
+            icon: '⚡',
+            title: 'Сегодня ЕГЭ по Обществознанию и Физике!',
+            text: 'Пусть закон сохранения энергии превратит твою подготовку в сотку баллов!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(59,130,246,0.35), transparent 50%), radial-gradient(circle at 80% 80%, rgba(249,115,22,0.25), transparent 50%), linear-gradient(180deg, #070e21, #131933)'
+        },
+        '06-08': {
+            icon: '🐍',
+            title: 'Сегодня ЕГЭ по Информатике (КЕГЭ)!',
+            text: 'ЕГЭ по информатике? Главное — не взять с собой реального питона! Удачи!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(34,197,94,0.36), transparent 50%), radial-gradient(circle at 80% 80%, rgba(16,185,129,0.25), transparent 50%), linear-gradient(180deg, #031209, #072112)'
+        },
+        '06-11': {
+            icon: '🧬',
+            title: 'Сегодня ЕГЭ по Биологии, Географии и Ин. языку!',
+            text: 'Митохондрия — энергетическая станция клетки, а ты — главная звезда этого экзамена!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(45,212,191,0.35), transparent 50%), radial-gradient(circle at 80% 80%, rgba(168,85,247,0.25), transparent 50%), linear-gradient(180deg, #051417, #0c2429)'
+        },
+        '09-01': {
+            icon: '🔔',
+            title: 'С Днем знаний, 11-классник!',
+            text: 'Финишная прямая школьного пути открыта! Всё обязательно получится!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(251,191,36,0.32), transparent 50%), radial-gradient(circle at 80% 80%, rgba(56,189,248,0.28), transparent 50%), linear-gradient(180deg, #120e07, #1f190d)'
+        }
+    };
+
+    const banner = document.createElement('div');
+    banner.id = 'liveHolidayBox';
+    banner.style.cssText = 'margin-bottom:14px;padding:14px 16px;background:var(--inner);border:1px solid var(--cyan);border-radius:14px;text-align:left;';
+    mCard.insertBefore(banner, mCard.firstChild);
+
+    function showDateCard(forceKey) {
+        const d = new Date();
+        const todayKey = String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const key = forceKey || todayKey;
+        const ev = Reflect.get(DAYS_DB, key);
+
+        if (!ev) {
+            banner.style.display = 'none';
+            document.body.style.backgroundImage = '';
+            return;
+        }
+
+        banner.style.display = 'block';
+        banner.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">' +
+                '<div style="display:flex;gap:10px;align-items:flex-start;">' +
+                    '<div style="font-size:26px;line-height:1;">' + ev.icon + '</div>' +
+                    '<div>' +
+                        '<div style="font-weight:800;font-size:15px;color:var(--cyan);margin-bottom:3px;">' + ev.title + '</div>' +
+                        '<div style="font-size:13px;line-height:1.45;color:var(--text);">' + ev.text + '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<button id="offHolBgBtn" style="padding:4px 8px;font-size:11px;white-space:nowrap;">Обычный фон</button>' +
+            '</div>';
+
+        document.body.style.backgroundImage = ev.bg;
+        document.getElementById('offHolBgBtn').onclick = function() {
+            document.body.style.backgroundImage = '';
+            this.textContent = 'Фон сброшен';
+        };
+    }
+
+    // Привязываем к списку предпросмотра в админке, если он есть
+    const sel = document.getElementById('holPreviewSel');
+    if (sel) {
+        sel.onchange = function() { showDateCard(this.value || null); };
+    }
+
+    showDateCard(null);
+})();
+</script>
+    <script>
+(function() {
+    const vTimer = document.getElementById('vTimer');
+    const vEge = document.getElementById('vEge');
+
+    // 1. КАРТЫ ТАРО ДЛЯ ИТОГОВОГО СОЧИНЕНИЯ (В РАЗДЕЛ ТАЙМЕРА И СБОРОВ)
+    if (vTimer) {
+        const TAROT_CARDS = Array.of(
+            { num: 'I • МАГ', icon: '🪄', title: 'Власть над словом', text: 'Ты идеально сформулируешь тезис с первой попытки, а речевые связки встанут сами собой.' },
+            { num: 'II • ВЕРХОВНАЯ ЖРИЦА', icon: '📜', title: 'Тайна классики', text: 'В памяти всплывет нужный эпизод из «Капитанской дочки» или «Преступления и наказания» в самый нужный момент.' },
+            { num: 'VII • КОЛЕСНИЦА', icon: '⚡', title: 'Стремительный темп', text: 'Ты легко уложишься в 3 часа 55 минут и оставишь целый час на спокойное переписывание в бланк.' },
+            { num: 'XI • СПРАВЕДЛИВОСТЬ', icon: '⚖️', title: 'Идеальный баланс', text: 'Логика рассуждения (К3) и связь аргументов с тезисом (К2) будут безупречны — эксперт поставит зачет без сомнений.' },
+            { num: 'XVII • ЗВЕЗДА', icon: '✨', title: 'Вдохновение', text: 'Среди 6 тем в комплекте попадется именно та, на которую ты уже мысленно набросал план!' },
+            { num: 'XIX • СОЛНЦЕ', icon: '☀️', title: 'Абсолютный зачет', text: 'Карта полной победы: 350+ слов, 5 из 5 по критериям и отличное настроение после выхода из школы!' }
+        );
+
+        const tarotBox = document.createElement('div');
+        tarotBox.className = 'card';
+        tarotBox.style.cssText = 'margin-top:14px;text-align:center;';
+        tarotBox.innerHTML =
+            '<h3 style="color:var(--cyan);margin-bottom:4px;">🃏 Карты Таро: Предсказание на Итоговое сочинение</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Выберите одну из трех карт, чтобы узнать, что ждет вас завтра на экзамене:</p>' +
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;" id="tarotDeck">' +
+                '<div class="tarot-slot" data-idx="0" style="background:linear-gradient(135deg,#1e1b4b,#312e81);border:1px solid var(--cyan);border-radius:12px;padding:18px 8px;cursor:pointer;transition:transform 0.3s;">' +
+                    '<div style="font-size:26px;margin-bottom:4px;">🔮</div>' +
+                    '<div style="font-size:11px;font-weight:700;color:var(--cyan);">Карта Темы</div>' +
+                '</div>' +
+                '<div class="tarot-slot" data-idx="1" style="background:linear-gradient(135deg,#1e1b4b,#312e81);border:1px solid var(--cyan);border-radius:12px;padding:18px 8px;cursor:pointer;transition:transform 0.3s;">' +
+                    '<div style="font-size:26px;margin-bottom:4px;">🌙</div>' +
+                    '<div style="font-size:11px;font-weight:700;color:var(--cyan);">Карта Аргумента</div>' +
+                '</div>' +
+                '<div class="tarot-slot" data-idx="2" style="background:linear-gradient(135deg,#1e1b4b,#312e81);border:1px solid var(--cyan);border-radius:12px;padding:18px 8px;cursor:pointer;transition:transform 0.3s;">' +
+                    '<div style="font-size:26px;margin-bottom:4px;">✨</div>' +
+                    '<div style="font-size:11px;font-weight:700;color:var(--cyan);">Карта Итога</div>' +
+                '</div>' +
+            '</div>' +
+            '<div id="tarotResultBox" class="hidden" style="background:var(--inner);border:1px solid #facc15;padding:12px;border-radius:12px;text-align:left;"></div>';
+
+        const cGrid = document.getElementById('cGrid');
+        const chkCard = cGrid ? cGrid.closest('.card') : null;
+        if (chkCard) {
+            vTimer.insertBefore(tarotBox, chkCard);
+        } else {
+            vTimer.appendChild(tarotBox);
+        }
+
+        tarotBox.querySelectorAll('.tarot-slot').forEach(function(slot) {
+            slot.onclick = function() {
+                slot.style.transform = 'scale(1.06)';
+                setTimeout(function() { slot.style.transform = 'scale(1)'; }, 250);
+                const card = TAROT_CARDS.at(Math.floor(Math.random() * TAROT_CARDS.length));
+                const res = document.getElementById('tarotResultBox');
+                res.classList.remove('hidden');
+                res.innerHTML =
+                    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                        '<strong style="color:#facc15;font-size:14px;">' + card.icon + ' ' + card.num + ' — «' + card.title + '»</strong>' +
+                        '<span style="font-size:11px;color:var(--muted);">Нажмите другую карту для нового расклада</span>' +
+                    '</div>' +
+                    '<div style="font-size:13px;line-height:1.45;color:var(--text);">' + card.text + '</div>';
+            };
+        });
+    }
+
+    // 2. ШАР СУДЬБЫ ДЛЯ ЕГЭ 2027 (В РАЗДЕЛ ЕГЭ)
+    if (vEge) {
+        const EGE_BALL_PHRASES = Array.of(
+            'Шар судьбы видит: в первой части тебе попадутся знакомые прототипы из банка ФИПИ!',
+            'Прогноз на ЕГЭ: ты вовремя заметишь ловушку в условии и спасешь 3 первичных балла!',
+            'Звезды шепчут: эксперт второй части проверит твою работу в отличном настроении и поставит максимум!',
+            'Магический шар уверен: твой итоговый балл окажется выше, чем на самом удачном пробнике!',
+            'Предсказание КИМа: сложная задача решится за 10 минут до конца, когда придет озарение!',
+            'Шар судьбы напоминает: не забудь перенести все ответы в бланк №1 — и бюджет твой!'
+        );
+
+        const egeBallCard = document.createElement('div');
+        egeBallCard.className = 'card';
+        egeBallCard.style.cssText = 'margin-top:14px;text-align:center;';
+        egeBallCard.innerHTML =
+            '<h3 style="color:var(--cyan);margin-bottom:4px;">🔮 Шар судьбы ЕГЭ 2027</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Кликните на шар, чтобы узнать предсказание о вашем варианте и баллах ЕГЭ:</p>' +
+            '<div id="egeMagicOrb" style="width:96px;height:96px;margin:0 auto 10px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#a855f7,#0f172a);border:2px solid #a855f7;display:flex;align-items:center;justify-content:center;font-size:34px;cursor:pointer;box-shadow:0 0 25px rgba(168,85,247,0.35);transition:transform 0.3s;">🔮</div>' +
+            '<div id="egeOrbAnswer" style="font-size:14px;font-weight:700;color:var(--emerald);min-height:22px;">Нажмите на шар, чтобы заглянуть в будущее ЕГЭ!</div>';
+
+        vEge.appendChild(egeBallCard);
+
+        const orb = document.getElementById('egeMagicOrb');
+        orb.onclick = function() {
+            orb.style.transform = 'scale(1.16) rotate(-15deg)';
+            setTimeout(function() { orb.style.transform = 'scale(1) rotate(0deg)'; }, 280);
+            document.getElementById('egeOrbAnswer').textContent = EGE_BALL_PHRASES.at(Math.floor(Math.random() * EGE_BALL_PHRASES.length));
+        };
+    }
+})();
+</script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    const admBody = document.getElementById('admBody');
+    if (!wrap) return;
+
+    // 1. Создаем раздел «⭐ Отзывы о платформе»
+    const revSec = document.createElement('div');
+    revSec.id = 'vReviews';
+    revSec.className = 'view hidden';
+    revSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">⭐ Оставить отзыв о платформе</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Поделитесь впечатлением, предложите новую идею или отправьте отзыв напрямую автору проекта:</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                '<input id="revNameInp" placeholder="Ваше имя (например: Данил, 11 кл.)" style="flex:1;min-width:170px;">' +
+                '<select id="revRateSel" style="width:150px;">' +
+                    '<option value="5">★★★★★ (5/5)</option>' +
+                    '<option value="4">★★★★☆ (4/5)</option>' +
+                    '<option value="3">★★★☆☆ (3/5)</option>' +
+                    '<option value="2">★★☆☆☆ (2/5)</option>' +
+                    '<option value="1">★☆☆☆☆ (1/5)</option>' +
+                '</select>' +
+            '</div>' +
+            '<textarea id="revTextInp" rows="3" placeholder="Напишите, что понравилось или чего не хватает на сайте..." style="margin-bottom:10px;"></textarea>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                '<button id="pubRevBtn" class="primary">Опубликовать отзыв на сайте</button>' +
+                '<button id="sendAuthorBtn">📩 Отправить напрямую автору (GitHub)</button>' +
+            '</div>' +
+        '</div>' +
+
+        '<div class="card" style="text-align:left;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                '<h3 style="color:var(--emerald);">💬 Лента отзывов выпускников</h3>' +
+                '<span id="revAvgBadge" style="font-size:12px;color:#facc15;font-weight:700;">★ 5.0</span>' +
+            '</div>' +
+            '<div id="reviewsListBox" style="display:flex;flex-direction:column;gap:8px;"></div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(revSec, footerEl);
+
+    const DEFAULT_REVIEWS = Array.of(
+        { name: 'Данил (Автор проекта, Удмуртия)', rate: 5, date: '01.12.2026', text: 'Сделал эту платформу для себя и всех выпускников России. Удачи на итоговом сочинении и ЕГЭ!' },
+        { name: 'Выпускник 11 класса', rate: 5, date: '01.12.2026', text: 'Очень выручил таймер с учетом часового пояса, волна по России и калькулятор переписывания в бланк!' }
+    );
+
+    function getReviews() {
+        const saved = localStorage.getItem('rf_site_reviews');
+        return saved ? JSON.parse(saved) : DEFAULT_REVIEWS.slice();
+    }
+
+    function renderReviews() {
+        const list = getReviews();
+        const box = document.getElementById('reviewsListBox');
+        const avgEl = document.getElementById('revAvgBadge');
+
+        const sum = list.reduce(function(acc, r) { return acc + Number(r.rate || 5); }, 0);
+        const avg = list.length ? (sum / list.length).toFixed(1) : '5.0';
+        avgEl.textContent = '★ ' + avg + ' (' + list.length + ')';
+
+        box.innerHTML = list.map(function(r) {
+            const stars = '★'.repeat(Number(r.rate)) + '☆'.repeat(5 - Number(r.rate));
+            return '<div class="item" style="cursor:default;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                    '<strong style="color:var(--text);font-size:13px;">' + r.name + '</strong>' +
+                    '<span style="color:#facc15;font-size:12px;">' + stars + ' • <span style="color:var(--muted);">' + r.date + '</span></span>' +
+                '</div>' +
+                '<div style="font-size:13px;line-height:1.45;color:var(--muted);">' + r.text + '</div>' +
+            '</div>';
+        }).join('');
+
+        // Синхронизируем список для модерации в админке
+        const admList = document.getElementById('admReviewsModList');
+        if (admList) {
+            admList.innerHTML = list.map(function(r, idx) {
+                return '<div style="display:flex;justify-content:space-between;align-items:center;background:var(--inner);padding:4px 8px;border-radius:6px;font-size:11px;">' +
+                    '<span><strong>' + r.name + ':</strong> ' + r.text.slice(0, 35) + '...</span>' +
+                    '<button data-del-rev="' + idx + '" style="border:none;background:none;color:#f87171;padding:0 5px;">✕</button>' +
+                '</div>';
+            }).join('');
+
+            admList.querySelectorAll('button').forEach(function(b) {
+                b.onclick = function() {
+                    const arr = getReviews();
+                    arr.splice(Number(b.getAttribute('data-del-rev')), 1);
+                    localStorage.setItem('rf_site_reviews', JSON.stringify(arr));
+                    renderReviews();
+                };
+            });
+        }
+    }
+
+    document.getElementById('pubRevBtn').onclick = function() {
+        const name = document.getElementById('revNameInp').value.trim() || 'Анонимный выпускник';
+        const rate = Number(document.getElementById('revRateSel').value) || 5;
+        const text = document.getElementById('revTextInp').value.trim();
+        if (!text) return alert('Напишите текст отзыва перед публикацией!');
+
+        const arr = getReviews();
+        const today = new Date().toLocaleDateString('ru-RU');
+        arr.unshift({ name: name, rate: rate, date: today, text: text });
+        localStorage.setItem('rf_site_reviews', JSON.stringify(arr));
+
+        document.getElementById('revTextInp').value = '';
+        renderReviews();
+        alert('Спасибо! Ваш отзыв опубликован на сайте.');
+    };
+
+    document.getElementById('sendAuthorBtn').onclick = function() {
+        const name = document.getElementById('revNameInp').value.trim() || 'Выпускник';
+        const rate = document.getElementById('revRateSel').value;
+        const text = document.getElementById('revTextInp').value.trim() || 'Отличный сайт для подготовки!';
+        const title = encodeURIComponent('Отзыв о сайте (' + rate + '/5) от ' + name);
+        const body = encodeURIComponent('Оценка: ' + rate + '/5\nАвтор: ' + name + '\n\nОтзыв:\n' + text);
+        window.open('https://github.com' + title + '&body=' + body, '_blank');
+    };
+
+    // 2. Добавляем блок модерации отзывов в Админ-панель
+    if (admBody) {
+        const modSec = document.createElement('div');
+        modSec.innerHTML =
+            '<hr style="margin:14px 0;border-color:var(--border);">' +
+            '<h4 style="margin-bottom:6px;">⭐ Модерация отзывов на сайте</h4>' +
+            '<div id="admReviewsModList" style="display:flex;flex-direction:column;gap:4px;max-height:110px;overflow-y:auto;"></div>';
+        admBody.appendChild(modSec);
+    }
+
+    renderReviews();
+
+    // 3. Закрепляем пункт «⭐ Отзывы о платформе» в боковом меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    function attachReviewsToMenu() {
+        const list = document.getElementById('drawerCustomList');
+        const lbl = document.getElementById('drawerCustomSec');
+        if (!list || list.querySelector('[data-extra="vReviews"]')) return;
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.setAttribute('data-extra', 'vReviews');
+        b.style.textAlign = 'left';
+        b.textContent = '⭐ Отзывы о платформе';
+        b.onclick = function() {
+            document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+            const vEge = document.getElementById('vEge');
+            if (vEge) vEge.classList.add('hidden');
+            const hol = document.getElementById('liveHolidayBox');
+            revSec.classList.remove('hidden');
+            const modal = list.closest('.modal');
+            if (modal) modal.classList.add('hidden');
+        };
+        if (lbl) lbl.classList.remove('hidden');
+        list.appendChild(b);
+    }
+
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() { setTimeout(attachReviewsToMenu, 15); });
+    }
+    setTimeout(attachReviewsToMenu, 500);
+})();
+</script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    const gamesSec = document.createElement('div');
+    gamesSec.id = 'vMiniGames';
+    gamesSec.className = 'view hidden';
+    gamesSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">🎮 Игровой клуб выпускника</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Снимите напряжение перед экзаменом и прокачайте навыки в 3 тематических мини-играх:</p>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button class="mg-tab active" data-mg="catch" style="font-size:12px;">✍️ Поймай 250 слов (ИС)</button>' +
+                '<button class="mg-tab" data-mg="stress" style="font-size:12px;">⚡ Блиц-ударения (ЕГЭ №4)</button>' +
+                '<button class="mg-tab" data-mg="py" style="font-size:12px;">🐍 Питон-дебаггер (КЕГЭ)</button>' +
+            '</div>' +
+        '</div>' +
+
+        '<div id="mg_catch" class="card mg-panel" style="text-align:center;">' +
+            '<h4 style="color:var(--emerald);margin-bottom:4px;">✍️ Поймай 250 слов (Итоговое сочинение)</h4>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Двигайте чернильницу мышкой/пальцем: ловите <span style="color:#4ade80;">Тезисы и Аргументы</span>, уворачивайтесь от <span style="color:#f87171;">Воды и Штампов</span>!</p>' +
+            '<canvas id="catchWordsCvs" width="520" height="260" style="width:100%;max-width:520px;background:#030712;border:1px solid var(--border);border-radius:12px;cursor:ew-resize;touch-action:none;"></canvas>' +
+            '<div style="margin-top:10px;"><button id="startCatchBtn" class="primary">▶ Начать зачет на 250 слов</button></div>' +
+        '</div>' +
+
+        '<div id="mg_stress" class="card mg-panel hidden" style="text-align:center;">' +
+            '<h4 style="color:var(--cyan);margin-bottom:4px;">⚡ Орфоэпический блиц (Задание №4 ЕГЭ)</h4>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Выберите вариант с правильной ударной гласной (выделена ЗАГЛАВНОЙ):</p>' +
+            '<div id="stressScoreRow" style="font-size:13px;color:var(--emerald);font-weight:700;margin-bottom:10px;">Счет: 0 • Серия: 0</div>' +
+            '<div id="stressBtnsBox" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;"></div>' +
+            '<div id="stressFeedback" style="font-size:13px;min-height:20px;"></div>' +
+        '</div>' +
+
+        '<div id="mg_py" class="card mg-panel hidden" style="text-align:left;">' +
+            '<h4 style="color:#facc15;margin-bottom:4px;">🐍 Питон против багов (КЕГЭ Информатика)</h4>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Что выведет этот фрагмент кода Python?</p>' +
+            '<pre id="pyCodeSnippet" style="background:#020617;border:1px solid var(--border);padding:12px;border-radius:10px;font-family:monospace;font-size:13px;color:#38bdf8;overflow-x:auto;margin-bottom:10px;"></pre>' +
+            '<div id="pyOptionsBox" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;"></div>' +
+            '<div id="pyFeedback" style="font-size:13px;min-height:20px;"></div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(gamesSec, footerEl);
+
+    gamesSec.querySelectorAll('.mg-tab').forEach(function(btn) {
+        btn.onclick = function() {
+            gamesSec.querySelectorAll('.mg-tab').forEach(function(b) { b.classList.remove('active'); });
+            gamesSec.querySelectorAll('.mg-panel').forEach(function(p) { p.classList.add('hidden'); });
+            btn.classList.add('active');
+            const target = document.getElementById('mg_' + btn.getAttribute('data-mg'));
+            if (target) target.classList.remove('hidden');
+        };
+    });
+})();
+</script>
+    <script>
+(function() {
+    const gamesSec = document.getElementById('vMiniGames');
+    if (!gamesSec) return;
+
+    // ИГРА 1: ПОЙМАЙ 250 СЛОВ
+    let catchAnim = null;
+    document.getElementById('startCatchBtn').onclick = function() {
+        const cvs = document.getElementById('catchWordsCvs');
+        const ctx = cvs.getContext('2d');
+        if (catchAnim) cancelAnimationFrame(catchAnim);
+
+        let basketX = 260, words = 50, tick = 0, items = Array.of();
+        const good = Array.of('Тезис +25', 'Аргумент К2 +30', 'Связка +20', 'Вывод +25', 'Цитата +30');
+        const bad = Array.of('Вода -25', 'Опечатка -20', 'Штамп -20', 'Повтор -15');
+
+        function moveBasket(clientX) {
+            const r = cvs.getBoundingClientRect();
+            basketX = Math.max(45, Math.min(cvs.width - 45, (clientX - r.left) * (cvs.width / r.width)));
+        }
+        cvs.onmousemove = function(e) { moveBasket(e.clientX); };
+        cvs.ontouchmove = function(e) { if (e.touches.length) moveBasket(e.touches.item(0).clientX); };
+
+        function loop() {
+            tick++;
+            ctx.fillStyle = '#030712';
+            ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+            if (tick % 34 === 0) {
+                const isGood = Math.random() > 0.35;
+                const txt = isGood
+                    ? good.at(Math.floor(Math.random() * good.length))
+                    : bad.at(Math.floor(Math.random() * bad.length));
+                items.push({ x: Math.random() * (cvs.width - 100) + 50, y: -15, vy: 1.8 + Math.random() * 1.4, good: isGood, txt: txt });
+            }
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(basketX - 42, 232, 84, 16);
+            ctx.fillStyle = '#030712';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('БЛАНК ИС', basketX, 244);
+
+            items.forEach(function(it) {
+                it.y += it.vy;
+                ctx.fillStyle = it.good ? '#4ade80' : '#f87171';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.fillText(it.txt, it.x, it.y);
+                if (it.y >= 224 && it.y <= 246 && Math.abs(it.x - basketX) < 52) {
+                    it.y = 999;
+                    words = Math.max(0, words + (it.good ? 25 : -20));
+                }
+            });
+            items = items.filter(function(it) { return it.y < cvs.height + 15; });
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 14px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('Набрано слов: ' + words + ' / 250', 14, 24);
+
+            if (words >= 250) {
+                ctx.fillStyle = 'rgba(3,7,18,0.88)';
+                ctx.fillRect(0, 0, cvs.width, cvs.height);
+                ctx.fillStyle = '#4ade80';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('250+ СЛОВ НАБРАНО! ЗАЧЕТ ПО Т1!', cvs.width / 2, 130);
+                return;
+            }
+            catchAnim = requestAnimationFrame(loop);
+        }
+        loop();
+    };
+
+    // ИГРА 2: БЛИЦ-УДАРЕНИЯ (ЕГЭ №4)
+    const STRESS_WORDS = Array.of(
+        { ok: 'звонИт', bad: 'звОнит' }, { ok: 'тОрты', bad: 'тортЫ' },
+        { ok: 'бАнты', bad: 'бантЫ' }, { ok: 'свЁкла', bad: 'свеклА' },
+        { ok: 'каталОг', bad: 'кАталог' }, { ok: 'жалюзИ', bad: 'жАлюзи' }
+    );
+    let stScore = 0, stStreak = 0;
+    function nextStress() {
+        const pair = STRESS_WORDS.at(Math.floor(Math.random() * STRESS_WORDS.length));
+        const vars = Math.random() > 0.5 ? Array.of(pair.ok, pair.bad) : Array.of(pair.bad, pair.ok);
+        const box = document.getElementById('stressBtnsBox');
+        box.innerHTML = vars.map(function(w) {
+            return '<button class="st-opt" data-ok="' + (w === pair.ok ? '1' : '0') + '" style="font-size:16px;padding:10px 20px;">' + w + '</button>';
+        }).join('');
+        box.querySelectorAll('.st-opt').forEach(function(b) {
+            b.onclick = function() {
+                const fb = document.getElementById('stressFeedback');
+                if (b.getAttribute('data-ok') === '1') {
+                    stScore += 10; stStreak++;
+                    fb.innerHTML = '<span style="color:var(--emerald);font-weight:700;">✓ Верно! ' + pair.ok + '</span>';
+                } else {
+                    stStreak = 0;
+                    fb.innerHTML = '<span style="color:#f87171;font-weight:700;">✕ Ошибка! Правильно: ' + pair.ok + '</span>';
+                }
+                document.getElementById('stressScoreRow').textContent = 'Счет: ' + stScore + ' • Серия: ' + stStreak;
+                nextStress();
+            };
+        });
+    }
+    nextStress();
+
+    // ИГРА 3: ПИТОН-ДЕБАГГЕР (КЕГЭ)
+    const PY_TASKS = Array.of(
+        { code: 'print(int("101", 2) + 5)', opts: Array.of('10', '106', 'Ошибка'), ans: '10' },
+        { code: 's = "ЕГЭ2027"\nprint(s[::-1][:4])', opts: Array.of('7202', 'ЕГЭ2', '2027'), ans: '7202' },
+        { code: 'print(len(set("ИНФОРМАТИКА")))', opts: Array.of('9', '11', '10'), ans: '9' }
+    );
+    function nextPyTask() {
+        const t = PY_TASKS.at(Math.floor(Math.random() * PY_TASKS.length));
+        document.getElementById('pyCodeSnippet').textContent = t.code;
+        const box = document.getElementById('pyOptionsBox');
+        box.innerHTML = t.opts.map(function(o) { return '<button class="py-opt" style="font-family:monospace;">' + o + '</button>'; }).join('');
+        box.querySelectorAll('.py-opt').forEach(function(b) {
+            b.onclick = function() {
+                const fb = document.getElementById('pyFeedback');
+                if (b.textContent === t.ans) {
+                    fb.innerHTML = '<span style="color:var(--emerald);font-weight:700;">✓ Точно в цель! Вывод: ' + t.ans + '</span>';
+                    setTimeout(nextPyTask, 900);
+                } else {
+                    fb.innerHTML = '<span style="color:#f87171;font-weight:700;">✕ Неверно, попробуй еще раз!</span>';
+                }
+            };
+        });
+    }
+    nextPyTask();
+
+    // ДОБАВЛЯЕМ ПУНКТ В МЕНЮ ☰ РАЗДЕЛЫ
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    function attachGames() {
+        const list = document.getElementById('drawerCustomList');
+        const lbl = document.getElementById('drawerCustomSec');
+        if (!list || list.querySelector('[data-extra="vMiniGames"]')) return;
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.setAttribute('data-extra', 'vMiniGames');
+        b.style.textAlign = 'left';
+        b.textContent = '🎮 Мини-игры (ИС и ЕГЭ)';
+        b.onclick = function() {
+            document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+            const vEge = document.getElementById('vEge');
+            if (vEge) vEge.classList.add('hidden');
+            gamesSec.classList.remove('hidden');
+            const modal = list.closest('.modal');
+            if (modal) modal.classList.add('hidden');
+        };
+        if (lbl) lbl.classList.remove('hidden');
+        list.appendChild(b);
+    }
+    if (burgerBtn) burgerBtn.addEventListener('click', function() { setTimeout(attachGames, 20); });
+    setTimeout(attachGames, 550);
+})();
+</script>
+    <script>
+(function() {
+    const vEge = document.getElementById('vEge');
+    if (!vEge) return;
+
+    const FIPI_SUBJECTS = Array.of(
+        { name: 'Русский язык', bank: 'https://fipi.ru', demo: 'https://fipi.ru' },
+        { name: 'Математика (профиль)', bank: 'https://fipi.ru', demo: 'https://fipi.ru' },
+        { name: 'Математика (база)', bank: 'https://fipi.ru', demo: 'https://fipi.ru' },
+        { name: 'Обществознание', bank: 'https://fipi.ru', demo: 'https://fipi.ru' },
+        { name: 'Информатика (КЕГЭ)', bank: 'https://fipi.ru', demo: 'https://fipi.ru' },
+        { name: 'Физика', bank: 'https://fipi.ru', demo: 'https://fipi.ru' },
+        { name: 'История', bank: 'https://fipi.ru', demo: 'https://fipi.ru' },
+        { name: 'Биология', bank: 'https://fipi.ru', demo: 'https://fipi.ru' },
+        { name: 'Химия', bank: 'https://fipi.ru', demo: 'https://fipi.ru' },
+        { name: 'Литература', bank: 'https://fipi.ru', demo: 'https://fipi.ru' },
+        { name: 'География', bank: 'https://fipi.ru', demo: 'https://fipi.ru0' },
+        { name: 'Английский язык', bank: 'https://fipi.ru', demo: 'https://fipi.ru1' }
+    );
+
+    const fipiCard = document.createElement('div');
+    fipiCard.className = 'card';
+    fipiCard.style.cssText = 'margin-top:14px;text-align:left;';
+    fipiCard.innerHTML =
+        '<h3 style="color:var(--cyan);margin-bottom:6px;">🏛 Прямой переход в Открытый банк заданий ФИПИ</h3>' +
+        '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Выберите предмет ЕГЭ, чтобы сразу открыть официальный банк реальных заданий ФИПИ и демоверсии:</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+            '<select id="fipiSubjSel" style="flex:1;min-width:200px;">' +
+                FIPI_SUBJECTS.map(function(s, i) { return '<option value="' + i + '">' + s.name + '</option>'; }).join('') +
+            '</select>' +
+            '<a id="fipiBankLink" href="' + FIPI_SUBJECTS.at(0).bank + '" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button" class="primary">Открыть банк заданий ФИПИ ↗</button></a>' +
+            '<a id="fipiDemoLink" href="' + FIPI_SUBJECTS.at(0).demo + '" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button">Демоверсии и кодификатор ↗</button></a>' +
+        '</div>';
+
+    const firstEgeCard = vEge.firstElementChild;
+    if (firstEgeCard) {
+        firstEgeCard.appendChild(fipiCard);
+    } else {
+        vEge.appendChild(fipiCard);
+    }
+
+    const sel = document.getElementById('fipiSubjSel');
+    sel.onchange = function() {
+        const item = FIPI_SUBJECTS.at(Number(sel.value) || 0);
+        document.getElementById('fipiBankLink').href = item.bank;
+        document.getElementById('fipiDemoLink').href = item.demo;
+    };
+})();
+</script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    const letterSec = document.createElement('div');
+    letterSec.id = 'vAuthorLetter';
+    letterSec.className = 'view hidden';
+    letterSec.innerHTML =
+        '<div class="card" style="text-align:left;padding:26px 24px;border-color:var(--cyan);line-height:1.7;">' +
+            '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">' +
+                '<span style="font-size:28px;">🪷</span>' +
+                '<div>' +
+                    '<h3 style="color:var(--cyan);margin:0;">Обращение к каждому, кто сейчас на этом сайте</h3>' +
+                    '<div style="font-size:12px;color:var(--muted);">От автора платформы • Борисова Данила (Neo-DBF)</div>' +
+                '</div>' +
+            '</div>' +
+
+            '<div style="font-size:14px;color:var(--text);display:flex;flex-direction:column;gap:12px;">' +
+                '<p>Остановись на минуту. Сделай спокойный, глубокий вдох и медленный выдох. Отложи в сторону бесконечные варианты, шпаргалки и тревожные мысли.</p>' +
+
+                '<p>Если ты открыл эту страницу — значит, тебе не всё равно. А тем, кому не всё равно, всегда покоряется дорога. Запомни главную истину этого года: <strong style="color:var(--emerald);">Итоговое сочинение сдадут все. И ЕГЭ сдадут все. И сдадут хорошо</strong> — ровно так, как нужно для твоего дальнейшего пути.</p>' +
+
+                '<p>Да, впереди нас ждут испытания, которые сейчас кажутся огромными, но если посмотреть на них со спокойствием нирваны — это всего лишь очередные ступеньки:</p>' +
+
+                '<div style="background:var(--inner);border-left:3px solid var(--cyan);padding:12px 14px;border-radius:10px;font-size:13px;display:flex;flex-direction:column;gap:6px;">' +
+                    '<div>✍️ <strong>Итоговое сочинение</strong> — это не приговор, а просто честный разговор с бумагой на 350 слов с опорой на пару любимых книг.</div>' +
+                    '<div>✒️ <strong>ЕГЭ по русскому</strong> — всего лишь марафон запятых и проверка того, правильно ли ты ставишь ударение в слове «звони́т».</div>' +
+                    '<div>📐 <strong>Математика</strong> — искусство не забыть ОДЗ, укротить параметры и подружиться с коварной стереометрией.</div>' +
+                    '<div>🐍 <strong>Информатика (КЕГЭ)</strong> — битва за то, чтобы Python не ушел в бесконечный цикл, а 27-я задача сдалась без боя.</div>' +
+                    '<div>⚖️ <strong>Обществознание и История</strong> — умение вспомнить признаки государства и не перепутать Петра I с Петром III.</div>' +
+                    '<div>⚡ <strong>Физика, Химия и Биология</strong> — магия закона сохранения энергии, таблицы Менделеева и митохондрий, которые навсегда останутся энергетическими станциями клетки.</div>' +
+                    '<div>📜 <strong>Литература, География и Иностранные языки</strong> — проверка того, что ты не придумаешь лишний дуб у Толстого, найдешь любой часовой пояс и докажешь, что <em>London is the capital</em>.</div>' +
+                '</div>' +
+
+                '<p style="color:#facc15;"><strong>Но послушай и строгий совет дзена:</strong> спокойствие работает только тогда, когда ты уважаешь себя и свой ресурс. Не сиди над конспектами до глубокой ночи перед экзаменом. Выключи экран вовремя, проветри комнату, приготовь паспорт и черные ручки — и ложись спать. Уставший мозг ошибается в простых словах, а отдохнувший творит чудеса.</p>' +
+
+                '<p>В аудитории не смотри по сторонам и не сравнивай себя ни с кем. У тебя свой темп, свои знания и своя голова на плечах. Просто делай шаг за шагом: прочитал — понял — записал — проверил.</p>' +
+
+                '<div style="margin-top:8px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">' +
+                    '<span style="color:var(--cyan);font-weight:700;">Я в тебя верю. У тебя всё получится.</span>' +
+                    '<span style="font-size:12px;color:var(--muted);">С уважением, Борисов Данил (Neo-DBF)</span>' +
+                '</div>' +
+            '</div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(letterSec, footerEl);
+
+    // Добавляем пункт «💌 Письмо от автора» в выдвижное меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    function attachLetterToMenu() {
+        const list = document.getElementById('drawerCustomList');
+        const lbl = document.getElementById('drawerCustomSec');
+        if (!list || list.querySelector('[data-extra="vAuthorLetter"]')) return;
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.setAttribute('data-extra', 'vAuthorLetter');
+        b.style.textAlign = 'left';
+        b.textContent = '💌 Письмо от автора';
+        b.onclick = function() {
+            document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+            const vEge = document.getElementById('vEge');
+            if (vEge) vEge.classList.add('hidden');
+            letterSec.classList.remove('hidden');
+            const modal = list.closest('.modal');
+            if (modal) modal.classList.add('hidden');
+        };
+        if (lbl) lbl.classList.remove('hidden');
+        list.insertBefore(b, list.firstChild);
+    }
+
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() { setTimeout(attachLetterToMenu, 25); });
+    }
+    setTimeout(attachLetterToMenu, 600);
+})();
+</script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    // 1. Проверяем, не открыт ли сайт по ссылке с чужим словом поддержки (?sup_msg=...)
+    const params = new URLSearchParams(window.location.search);
+    const incMsg = params.get('sup_msg');
+    const incAuthor = params.get('sup_from');
+    const incTag = params.get('sup_tag');
+
+    const DEFAULT_WALL = Array.of(
+        { author: 'Данил, 11 кл. (Удмуртия)', tag: 'На Итоговое сочинение', text: 'Ребята, завтра в 10:00 всё пройдет спокойно! Не бойтесь чистого листа — зачет будет у каждого из нас!', likes: 12 },
+        { author: 'Выпускник прошлого года', tag: 'Всем сдающим России', text: 'Главное — выспитесь перед экзаменом и внимательно читайте формулировку темы. Вы знаете больше, чем думаете!', likes: 9 },
+        { author: 'Будущий программист', tag: 'На ЕГЭ 2027', text: 'Всем, кто сдает профиль и информатику: пусть ОДЗ не подведет, а код скомпилируется с первого раза!', likes: 7 }
+    );
+
+    function getWall() {
+        const raw = localStorage.getItem('rf_support_wall');
+        return raw ? JSON.parse(raw) : DEFAULT_WALL.slice();
+    }
+
+    if (incMsg) {
+        const cur = getWall();
+        const exists = cur.some(function(x) { return x.text === incMsg; });
+        if (!exists) {
+            cur.unshift({
+                author: incAuthor || 'Выпускник РФ',
+                tag: incTag || 'Всем сдающим России',
+                text: incMsg,
+                likes: 1
+            });
+            localStorage.setItem('rf_support_wall', JSON.stringify(cur));
+        }
+    }
+
+    // 2. Создаем раздел «🤝 Стена поддержки выпускников»
+    const wallSec = document.createElement('div');
+    wallSec.id = 'vSupportWall';
+    wallSec.className = 'view hidden';
+    wallSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">🤝 Стена поддержки выпускников</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Напишите теплые слова поддержки тем, кто идет на Итоговое сочинение или ЕГЭ. Вы можете опубликовать их на стене или отправить другу ссылкой:</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+                '<input id="supNameInp" placeholder="От кого (например: Алина, Москва)" style="flex:1;min-width:170px;">' +
+                '<select id="supTagSel" style="min-width:180px;">' +
+                    '<option value="На Итоговое сочинение">✍️ На Итоговое сочинение</option>' +
+                    '<option value="На ЕГЭ 2027">🎓 На ЕГЭ 2027</option>' +
+                    '<option value="Всем сдающим России">🇷🇺 Всем сдающим России</option>' +
+                '</select>' +
+            '</div>' +
+            '<textarea id="supTextInp" rows="3" placeholder="Напишите ваши слова поддержки и пожелания удачи..." style="margin-bottom:10px;"></textarea>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                '<button id="addSupWallBtn" class="primary">✨ Опубликовать на стене</button>' +
+                '<button id="shareSupLinkBtn">🔗 Скопировать ссылку с этим пожеланием</button>' +
+            '</div>' +
+        '</div>' +
+
+        '<div class="card" style="text-align:left;">' +
+            '<h3 style="color:var(--emerald);margin-bottom:10px;">💬 Слова поддержки от ребят со всей страны</h3>' +
+            '<div id="supportWallList" style="display:flex;flex-direction:column;gap:8px;"></div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(wallSec, footerEl);
+
+    function renderWall() {
+        const list = getWall();
+        const box = document.getElementById('supportWallList');
+        box.innerHTML = list.map(function(item, idx) {
+            return '<div class="item" style="cursor:default;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
+                    '<strong style="color:var(--text);font-size:13px;">' + item.author + '</strong>' +
+                    '<span class="pill" style="margin:0;padding:2px 8px;font-size:11px;">' + item.tag + '</span>' +
+                '</div>' +
+                '<div style="font-size:13px;line-height:1.5;color:var(--text);margin-bottom:8px;">«' + item.text + '»</div>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+                    '<button data-like-sup="' + idx + '" style="padding:3px 10px;font-size:12px;">❤️ Поддержать (' + (item.likes || 1) + ')</button>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        box.querySelectorAll('button').forEach(function(b) {
+            b.onclick = function() {
+                const i = Number(b.getAttribute('data-like-sup'));
+                const arr = getWall();
+                const target = arr.at(i);
+                if (target) {
+                    target.likes = (target.likes || 1) + 1;
+                    localStorage.setItem('rf_support_wall', JSON.stringify(arr));
+                    renderWall();
+                }
+            };
+        });
+    }
+
+    document.getElementById('addSupWallBtn').onclick = function() {
+        const author = document.getElementById('supNameInp').value.trim() || 'Выпускник 11 класса';
+        const tag = document.getElementById('supTagSel').value;
+        const text = document.getElementById('supTextInp').value.trim();
+        if (!text) return alert('Сначала напишите слова поддержки!');
+
+        const arr = getWall();
+        arr.unshift({ author: author, tag: tag, text: text, likes: 1 });
+        localStorage.setItem('rf_support_wall', JSON.stringify(arr));
+        document.getElementById('supTextInp').value = '';
+        renderWall();
+    };
+
+    document.getElementById('shareSupLinkBtn').onclick = function() {
+        const author = document.getElementById('supNameInp').value.trim() || 'Выпускник РФ';
+        const tag = document.getElementById('supTagSel').value;
+        const text = document.getElementById('supTextInp').value.trim();
+        if (!text) return alert('Напишите текст пожелания, чтобы создать для него ссылку!');
+
+        const u = new URL(window.location.origin + window.location.pathname);
+        u.searchParams.set('sup_from', author);
+        u.searchParams.set('sup_tag', tag);
+        u.searchParams.set('sup_msg', text);
+        navigator.clipboard.writeText(u.toString());
+        alert('Ссылка с вашими словами поддержки скопирована! Отправьте её в чат класса.');
+    };
+
+    renderWall();
+
+    // 3. Добавляем пункт «🤝 Стена поддержки» в меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    function attachWallToMenu() {
+        const list = document.getElementById('drawerCustomList');
+        const lbl = document.getElementById('drawerCustomSec');
+        if (!list || list.querySelector('[data-extra="vSupportWall"]')) return;
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.setAttribute('data-extra', 'vSupportWall');
+        b.style.textAlign = 'left';
+        b.textContent = '🤝 Стена поддержки';
+        b.onclick = function() {
+            document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+            const vEge = document.getElementById('vEge');
+            if (vEge) vEge.classList.add('hidden');
+            wallSec.classList.remove('hidden');
+            const modal = list.closest('.modal');
+            if (modal) modal.classList.add('hidden');
+        };
+        if (lbl) lbl.classList.remove('hidden');
+        list.appendChild(b);
+    }
+
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() { setTimeout(attachWallToMenu, 30); });
+    }
+    setTimeout(attachWallToMenu, 650);
+
+    // Если открыли сайт по ссылке с пожеланием — сразу открываем Стену поддержки
+    if (incMsg) {
+        setTimeout(function() {
+            document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+            wallSec.classList.remove('hidden');
+        }, 250);
+    }
+})();
+</script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    const ACHIEVEMENTS = Array.of(
+        { id: 'first_visit', icon: '🚀', title: 'Первый шаг', desc: 'Открыть платформу подготовки выпускника' },
+        { id: 'checklist_ok', icon: '🎒', title: 'Собран на 100%', desc: 'Отметить хотя бы 3 пункта в чеклисте на экзамен' },
+        { id: 'zen_breath', icon: '🧘', title: 'Дзен-мастер', desc: 'Запустить дыхательную практику Антистресс 4–7–8' },
+        { id: 'tarot_draw', icon: '🃏', title: 'Покоритель судьбы', desc: 'Вытянуть карту Таро или покрутить Шар судьбы' },
+        { id: 'draft_writer', icon: '✍️', title: 'Мастер слова', desc: 'Написать от 50 слов в пробном черновике' },
+        { id: 'ege_planner', icon: '🎓', title: 'Стратег ЕГЭ', desc: 'Открыть раздел ЕГЭ 2027 или калькулятор вуза' },
+        { id: 'supporter', icon: '🤝', title: 'Доброе сердце', desc: 'Заглянуть на Стену поддержки или в Письмо автора' },
+        { id: 'gamer', icon: '🎮', title: 'Геймер-выпускник', desc: 'Запустить Игровой клуб выпускника' }
+    );
+
+    function getUnlocked() {
+        return JSON.parse(localStorage.getItem('rf_achievements') || '{}');
+    }
+
+    // Всплывающее уведомление при открытии ачивки
+    const toast = document.createElement('div');
+    toast.style.cssText = 'position:fixed;bottom:18px;right:18px;background:var(--bg);border:1px solid #facc15;color:var(--text);padding:12px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.6);z-index:9995;display:none;max-width:290px;font-size:13px;';
+    document.body.appendChild(toast);
+
+    function unlockAch(id) {
+        const cur = getUnlocked();
+        if (Reflect.get(cur, id)) return;
+        Reflect.set(cur, id, Date.now());
+        localStorage.setItem('rf_achievements', JSON.stringify(cur));
+        renderAchievements();
+
+        const item = ACHIEVEMENTS.find(function(a) { return a.id === id; });
+        if (item) {
+            toast.innerHTML = '<div style="color:#facc15;font-weight:800;font-size:11px;margin-bottom:2px;">🏆 НОВОЕ ДОСТИЖЕНИЕ!</div>' +
+                '<div><strong>' + item.icon + ' ' + item.title + '</strong> — ' + item.desc + '</div>';
+            toast.style.display = 'block';
+            setTimeout(function() { toast.style.display = 'none'; }, 4200);
+        }
+    }
+
+    // Создаем раздел «🏆 Достижения и готовность»
+    const achSec = document.createElement('div');
+    achSec.id = 'vAchievements';
+    achSec.className = 'view hidden';
+    achSec.innerHTML =
+        '<div class="card" style="text-align:left;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+                '<h3 style="color:#facc15;">🏆 Достижения и уровень готовности</h3>' +
+                '<span id="achCountBadge" style="font-size:13px;font-weight:800;color:var(--emerald);">0 / 8</span>' +
+            '</div>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Исследуйте разделы сайта, тренируйтесь и собирайте значки готовности к экзаменам:</p>' +
+            '<div class="pbar" style="max-width:100%;margin-bottom:14px;"><div class="pfill" id="achProgressFill" style="width:0%;background:linear-gradient(90deg,#facc15,#34d399);"></div></div>' +
+            '<div id="achGridList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;"></div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(achSec, footerEl);
+
+    function renderAchievements() {
+        const unlocked = getUnlocked();
+        const count = ACHIEVEMENTS.filter(function(a) { return Boolean(Reflect.get(unlocked, a.id)); }).length;
+        const pct = Math.round((count / ACHIEVEMENTS.length) * 100);
+
+        const badge = document.getElementById('achCountBadge');
+        const fill = document.getElementById('achProgressFill');
+        const grid = document.getElementById('achGridList');
+        if (!grid) return;
+
+        badge.textContent = count + ' / ' + ACHIEVEMENTS.length + ' (' + pct + '%)';
+        fill.style.width = pct + '%';
+
+        grid.innerHTML = ACHIEVEMENTS.map(function(a) {
+            const done = Boolean(Reflect.get(unlocked, a.id));
+            return '<div class="item" style="cursor:default;opacity:' + (done ? '1' : '0.48') + ';' + (done ? 'border-color:#facc15;' : '') + '">' +
+                '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">' +
+                    '<span style="font-size:22px;">' + (done ? a.icon : '🔒') + '</span>' +
+                    '<strong style="color:' + (done ? '#facc15' : 'var(--muted)') + ';font-size:13px;">' + a.title + '</strong>' +
+                '</div>' +
+                '<div style="font-size:12px;color:var(--muted);line-height:1.4;">' + a.desc + '</div>' +
+            '</div>';
+        }).join('');
+    }
+
+    // Автоматические триггеры ачивок
+    unlockAch('first_visit');
+
+    setInterval(function() {
+        const checked = document.querySelectorAll('#cGrid input[type="checkbox"]:checked').length;
+        if (checked >= 3) unlockAch('checklist_ok');
+
+        const txt = document.getElementById('txtArea');
+        if (txt && txt.value.trim().split(/\s+/).filter(Boolean).length >= 50) unlockAch('draft_writer');
+    }, 2500);
+
+    document.addEventListener('click', function(e) {
+        const t = e.target;
+        if (!t) return;
+        if (t.id === 'toggleBreathBtn') unlockAch('zen_breath');
+        if (t.closest && (t.closest('.tarot-slot') || t.id === 'egeMagicOrb' || t.id === 'magicBall')) unlockAch('tarot_draw');
+        if (t.getAttribute && (t.getAttribute('data-sec') === 'ege_timers' || t.getAttribute('data-sec') === 'ege_uni')) unlockAch('ege_planner');
+        if (t.getAttribute && (t.getAttribute('data-extra') === 'vSupportWall' || t.getAttribute('data-extra') === 'vAuthorLetter')) unlockAch('supporter');
+        if (t.getAttribute && t.getAttribute('data-extra') === 'vMiniGames') unlockAch('gamer');
+    });
+
+    renderAchievements();
+
+    // Добавляем пункт «🏆 Достижения и готовность» в меню ☰ Разделы
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    function attachAchToMenu() {
+        const list = document.getElementById('drawerCustomList');
+        const lbl = document.getElementById('drawerCustomSec');
+        if (!list || list.querySelector('[data-extra="vAchievements"]')) return;
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.setAttribute('data-extra', 'vAchievements');
+        b.style.textAlign = 'left';
+        b.textContent = '🏆 Достижения и готовность';
+        b.onclick = function() {
+            document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+            const vEge = document.getElementById('vEge');
+            if (vEge) vEge.classList.add('hidden');
+            achSec.classList.remove('hidden');
+            const modal = list.closest('.modal');
+            if (modal) modal.classList.add('hidden');
+        };
+        if (lbl) lbl.classList.remove('hidden');
+        list.insertBefore(b, list.firstChild);
+    }
+
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() { setTimeout(attachAchToMenu, 35); });
+    }
+    setTimeout(attachAchToMenu, 700);
+})();
+</script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    window.RF_UNI_DB = Array.of(
+        { uni: 'МФТИ (Физтех)', city: 'msk', prog: 'Прикладная математика и информатика', s2: 'math', s3: 'inf', budget: 292, paid: 250, url: 'https://mipt.ru' },
+        { uni: 'НИУ ВШЭ', city: 'msk', prog: 'Программная инженерия', s2: 'math', s3: 'inf', budget: 288, paid: 245, url: 'https://hse.ru' },
+        { uni: 'Университет ИТМО', city: 'msk', prog: 'Информационные системы и технологии', s2: 'math', s3: 'inf', budget: 280, paid: 230, url: 'https://itmo.ru' },
+        { uni: 'УрФУ им. Б.Н. Ельцина', city: 'reg', prog: 'Программная инженерия / ИТ', s2: 'math', s3: 'inf', budget: 242, paid: 175, url: 'https://urfu.ru' },
+        { uni: 'КФУ (Казанский федеральный)', city: 'reg', prog: 'Прикладная информатика', s2: 'math', s3: 'inf', budget: 248, paid: 180, url: 'https://kpfu.ru' },
+        { uni: 'ИжГТУ им. М.Т. Калашникова', city: 'reg', prog: 'Информатика и вычислительная техника', s2: 'math', s3: 'inf', budget: 195, paid: 140, url: 'https://istu.ru' },
+        { uni: 'УдГУ (Удмуртский госуниверситет)', city: 'reg', prog: 'Фундаментальная информатика и ИТ', s2: 'math', s3: 'inf', budget: 190, paid: 135, url: 'https://udsu.ru' },
+        { uni: 'МГТУ им. Н.Э. Баумана', city: 'msk', prog: 'Информатика и системы управления', s2: 'math', s3: 'phys', budget: 268, paid: 210, url: 'https://bmstu.ru' },
+        { uni: 'ИжГТУ им. М.Т. Калашникова', city: 'reg', prog: 'Мехатроника, робототехника и машиностроение', s2: 'math', s3: 'phys', budget: 178, paid: 130, url: 'https://istu.ru' },
+        { uni: 'МГУ им. М.В. Ломоносова', city: 'msk', prog: 'Экономика / Менеджмент', s2: 'math', s3: 'soc', budget: 282, paid: 230, url: 'https://msu.ru' },
+        { uni: 'РАНХиГС (Президентская академия)', city: 'msk', prog: 'Государственное и муниципальное управление', s2: 'math', s3: 'soc', budget: 265, paid: 205, url: 'https://ranepa.ru' },
+        { uni: 'УдГУ (Удмуртский госуниверситет)', city: 'reg', prog: 'Экономика и управление', s2: 'math', s3: 'soc', budget: 215, paid: 145, url: 'https://udsu.ru' },
+        { uni: 'СПбГУ', city: 'msk', prog: 'Юриспруденция', s2: 'hist', s3: 'soc', budget: 280, paid: 225, url: 'https://spbu.ru' },
+        { uni: 'УдГУ (Удмуртский госуниверситет)', city: 'reg', prog: 'Юриспруденция / История', s2: 'hist', s3: 'soc', budget: 222, paid: 150, url: 'https://udsu.ru' },
+        { uni: 'Первый МГМУ им. И.М. Сеченова', city: 'msk', prog: 'Лечебное дело', s2: 'bio', s3: 'chem', budget: 285, paid: 220, url: 'https://sechenov.ru' },
+        { uni: 'ИГМА (Ижевская медакадемия)', city: 'reg', prog: 'Лечебное дело / Педиатрия', s2: 'bio', s3: 'chem', budget: 218, paid: 155, url: 'https://igma.ru' },
+        { uni: 'МГЛУ (Иняз им. Мориса Тореза)', city: 'msk', prog: 'Лингвистика и перевод', s2: 'hist', s3: 'eng', budget: 274, paid: 215, url: 'https://linguanet.ru' },
+        { uni: 'УдГУ (Удмуртский госуниверситет)', city: 'reg', prog: 'Зарубежная филология (Английский язык)', s2: 'lit', s3: 'eng', budget: 228, paid: 150, url: 'https://udsu.ru' }
+    );
+
+    const finderSec = document.createElement('div');
+    finderSec.id = 'vUniFinder';
+    finderSec.className = 'view hidden';
+    finderSec.innerHTML =
+        '<div class="card" style="text-align:left;margin-bottom:14px;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">🏛 Подбор вуза по результатам ЕГЭ</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:12px;">Укажите ваши предметы, баллы и бонус за ИД (0–10 б.), чтобы увидеть подходящие вузы:</p>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-bottom:10px;">' +
+                '<div style="background:var(--inner);padding:8px;border-radius:10px;">' +
+                    '<div style="font-size:11px;color:var(--muted);margin-bottom:4px;">1. Русский язык (обяз.)</div>' +
+                    '<input type="number" id="ufRusScore" min="0" max="100" value="78">' +
+                '</div>' +
+                '<div style="background:var(--inner);padding:8px;border-radius:10px;">' +
+                    '<select id="ufSubj2" style="width:100%;font-size:11px;padding:3px 6px;margin-bottom:4px;">' +
+                        '<option value="math">2. Математика (профиль)</option>' +
+                        '<option value="hist">2. История</option>' +
+                        '<option value="bio">2. Биология</option>' +
+                        '<option value="lit">2. Литература</option>' +
+                    '</select>' +
+                    '<input type="number" id="ufScore2" min="0" max="100" value="76">' +
+                '</div>' +
+                '<div style="background:var(--inner);padding:8px;border-radius:10px;">' +
+                    '<select id="ufSubj3" style="width:100%;font-size:11px;padding:3px 6px;margin-bottom:4px;">' +
+                        '<option value="inf">3. Информатика (КЕГЭ)</option>' +
+                        '<option value="phys">3. Физика</option>' +
+                        '<option value="soc">3. Обществознание</option>' +
+                        '<option value="chem">3. Химия</option>' +
+                        '<option value="eng">3. Иностранный язык</option>' +
+                    '</select>' +
+                    '<input type="number" id="ufScore3" min="0" max="100" value="80">' +
+                '</div>' +
+                '<div style="background:var(--inner);padding:8px;border-radius:10px;">' +
+                    '<div style="font-size:11px;color:var(--muted);margin-bottom:4px;">Бонус ИД (0–10 б.)</div>' +
+                    '<input type="number" id="ufIdBonus" min="0" max="10" value="5">' +
+                '</div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:var(--inner);border:1px solid var(--cyan);padding:10px 14px;border-radius:12px;">' +
+                '<div>Сумма баллов: <strong id="ufTotalBadge" style="color:var(--cyan);font-size:18px;">239</strong></div>' +
+                '<select id="ufCityFlt" style="font-size:12px;">' +
+                    '<option value="all">Все города России</option>' +
+                    '<option value="reg">Регионы (УдГУ, ИжГТУ, КФУ, УрФУ)</option>' +
+                    '<option value="msk">Москва и Санкт-Петербург</option>' +
+                '</select>' +
+            '</div>' +
+        '</div>' +
+        '<div class="card" style="text-align:left;">' +
+            '<h4 style="color:var(--emerald);margin-bottom:10px;">🎯 Подходящие программы и оценка шансов</h4>' +
+            '<div id="ufResultsGrid" style="display:flex;flex-direction:column;gap:8px;"></div>' +
+        '</div>';
+
+    const footerEl = wrap.lastElementChild;
+    wrap.insertBefore(finderSec, footerEl);
+})();
+</script>
+    <script>
+(function() {
+    const finderSec = document.getElementById('vUniFinder');
+    const db = window.RF_UNI_DB || Array.of();
+    if (!finderSec) return;
+
+    function runUniMatch() {
+        const s1 = Math.min(100, Math.max(0, Number(document.getElementById('ufRusScore').value) || 0));
+        const s2Type = document.getElementById('ufSubj2').value;
+        const s2Val = Math.min(100, Math.max(0, Number(document.getElementById('ufScore2').value) || 0));
+        const s3Type = document.getElementById('ufSubj3').value;
+        const s3Val = Math.min(100, Math.max(0, Number(document.getElementById('ufScore3').value) || 0));
+        const bonus = Math.min(10, Math.max(0, Number(document.getElementById('ufIdBonus').value) || 0));
+        const city = document.getElementById('ufCityFlt').value;
+
+        const total = s1 + s2Val + s3Val + bonus;
+        document.getElementById('ufTotalBadge').textContent = total + ' б.';
+
+        const matched = db.filter(function(item) {
+            return (item.s2 === s2Type && item.s3 === s3Type) && (city === 'all' || item.city === city);
+        });
+
+        const grid = document.getElementById('ufResultsGrid');
+        if (!matched.length) {
+            grid.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:10px;">Для этой связки предметов выберите <strong>«Все города России»</strong> или другую пару профильных экзаменов.</div>';
+            return;
+        }
+
+        grid.innerHTML = matched.map(function(u) {
+            let statusHtml = '';
+            let borderCol = 'var(--border)';
+
+            if (total >= u.budget + 4) {
+                statusHtml = '<span style="color:var(--emerald);font-weight:700;">🟢 Высокий шанс на бюджет (ориентир: ' + u.budget + ' б.)</span>';
+                borderCol = 'var(--emerald)';
+            } else if (total >= u.budget - 6) {
+                statusHtml = '<span style="color:#facc15;font-weight:700;">🟡 Пограничный конкурс на бюджет (ориентир: ' + u.budget + ' б.)</span>';
+                borderCol = '#facc15';
+            } else if (total >= u.paid) {
+                statusHtml = '<span style="color:var(--cyan);font-weight:700;">🔵 Проходите на платное или целевое (бюджет от ' + u.budget + ' б.)</span>';
+            } else {
+                statusHtml = '<span style="color:#f87171;font-weight:700;">🔴 Нужно добрать еще ' + (u.paid - total) + ' б. до проходного порога</span>';
+            }
+
+            return '<div class="item" style="cursor:default;border-color:' + borderCol + ';">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:4px;">' +
+                    '<strong style="color:var(--text);font-size:14px;">' + u.uni + '</strong>' +
+                    '<a href="' + u.url + '" target="_blank" rel="noopener" style="text-decoration:none;"><button type="button" class="primary" style="padding:3px 10px;font-size:11px;">Приемная комиссия ↗</button></a>' +
+                '</div>' +
+                '<div style="font-size:13px;color:var(--cyan);margin-bottom:4px;">Направление: <strong>' + u.prog + '</strong></div>' +
+                '<div style="font-size:12px;">' + statusHtml + '</div>' +
+            '</div>';
+        }).join('');
+    }
+
+    Array.of('ufRusScore', 'ufScore2', 'ufScore3', 'ufIdBonus').forEach(function(id) {
+        document.getElementById(id).oninput = runUniMatch;
+    });
+    Array.of('ufSubj2', 'ufSubj3', 'ufCityFlt').forEach(function(id) {
+        document.getElementById(id).onchange = runUniMatch;
+    });
+
+    runUniMatch();
+
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    function attachUniFinder() {
+        const list = document.getElementById('drawerCustomList');
+        const lbl = document.getElementById('drawerCustomSec');
+        if (!list || list.querySelector('[data-extra="vUniFinder"]')) return;
+        const b = document.createElement('button');
+        b.className = 'nav-item';
+        b.setAttribute('data-extra', 'vUniFinder');
+        b.style.textAlign = 'left';
+        b.textContent = '🏛 Подбор вуза по ЕГЭ';
+        b.onclick = function() {
+            document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+            const vEge = document.getElementById('vEge');
+            if (vEge) vEge.classList.add('hidden');
+            finderSec.classList.remove('hidden');
+            const modal = list.closest('.modal');
+            if (modal) modal.classList.add('hidden');
+        };
+        if (lbl) lbl.classList.remove('hidden');
+        list.insertBefore(b, list.firstChild);
+    }
+
+    if (burgerBtn) burgerBtn.addEventListener('click', function() { setTimeout(attachUniFinder, 40); });
+    setTimeout(attachUniFinder, 750);
+})();
+</script>
+    <script>
+(function() {
+    window.REAL_RF_MAP_ZONES = Array.of(
+        {
+            tz: 2, code: 'КЛД +2', name: 'Калининградская обл.',
+            cities: 'Калининград, Советск, Балтийск', lx: 38, ly: 205,
+            path: 'M 22,196 L 44,193 L 52,202 L 49,214 L 24,215 L 20,206 Z'
+        },
+        {
+            tz: 3, code: 'МСК +3', name: 'Центр, Северо-Запад и Юг РФ',
+            cities: 'Москва, СПб, Казань, Нижний Новгород, Ростов, Краснодар, Симферополь', lx: 152, ly: 235,
+            path: 'M 118,88 L 138,76 L 164,86 L 156,104 L 136,108 L 146,122 L 182,116 L 214,108 L 228,136 L 218,175 L 208,215 L 202,258 L 185,295 L 155,332 L 132,336 L 118,312 L 96,304 L 82,312 L 74,302 L 94,286 L 106,265 L 88,242 L 84,205 L 92,168 L 108,148 L 115,118 Z'
+        },
+        {
+            tz: 4, code: 'УДМ +4', name: 'Удмуртия и Поволжье',
+            cities: 'Ижевск, Сарапул, Самара, Саратов, Ульяновск, Астрахань', lx: 232, ly: 245,
+            path: 'M 218,175 L 248,172 L 256,205 L 252,245 L 246,288 L 222,316 L 185,295 L 202,258 L 208,215 Z'
+        },
+        {
+            tz: 5, code: 'ЕКБ +5', name: 'Урал и Западная Сибирь',
+            cities: 'Екатеринбург, Челябинск, Пермь, Уфа, Тюмень, Сургут, Салехард', lx: 318, ly: 215,
+            path: 'M 214,108 L 265,98 L 298,82 L 312,62 L 328,65 L 324,95 L 348,92 L 368,78 L 382,88 L 376,135 L 372,195 L 368,268 L 332,276 L 292,285 L 252,275 L 252,245 L 256,205 L 248,172 L 228,136 Z'
+        },
+        {
+            tz: 6, code: 'ОМСК +6', name: 'Омская область',
+            cities: 'Омск, Тара, Исилькуль', lx: 392, ly: 265,
+            path: 'M 372,225 L 414,225 L 416,292 L 368,288 L 368,268 Z'
+        },
+        {
+            tz: 7, code: 'КРСН +7', name: 'Центральная Сибирь и Алтай',
+            cities: 'Красноярск, Новосибирск, Кемерово, Томск, Барнаул, Норильск', lx: 482, ly: 210,
+            path: 'M 382,88 L 435,84 L 468,52 L 502,42 L 525,58 L 515,88 L 552,92 L 556,165 L 552,245 L 548,305 L 495,315 L 445,322 L 416,292 L 414,225 L 372,225 L 376,135 Z'
+        },
+        {
+            tz: 8, code: 'ИРК +8', name: 'Прибайкалье и Бурятия',
+            cities: 'Иркутск, Улан-Удэ, Братск, Ангарск', lx: 602, ly: 260,
+            path: 'M 554,185 L 615,182 L 648,195 L 645,275 L 635,324 L 585,326 L 548,305 L 552,245 Z'
+        },
+        {
+            tz: 9, code: 'ЯКТ +9', name: 'Якутия и Приамурье',
+            cities: 'Якутск, Благовещенск, Чита, Нерюнгри', lx: 695, ly: 185,
+            path: 'M 552,92 L 625,82 L 685,76 L 748,84 L 772,115 L 765,195 L 778,265 L 755,295 L 695,292 L 645,315 L 645,275 L 648,195 L 615,182 L 554,185 Z'
+        },
+        {
+            tz: 10, code: 'ВЛД +10', name: 'Приморье и Хабаровский край',
+            cities: 'Владивосток, Хабаровск, Комсомольск-на-Амуре', lx: 805, ly: 275,
+            path: 'M 765,195 L 818,175 L 846,195 L 838,275 L 828,358 L 796,364 L 788,318 L 755,295 L 778,265 Z'
+        },
+        {
+            tz: 11, code: 'МГД +11', name: 'Магадан и Сахалин',
+            cities: 'Магадан, Южно-Сахалинск, Курильские о-ва', lx: 878, ly: 180,
+            path: 'M 772,115 L 845,108 L 898,118 L 892,175 L 855,192 L 818,175 L 765,195 Z M 856,248 L 868,248 L 874,332 L 860,334 L 855,285 Z'
+        },
+        {
+            tz: 12, code: 'КАМЧ +12', name: 'Камчатка и Чукотка',
+            cities: 'Петропавловск-Камчатский, Анадырь', lx: 942, ly: 145,
+            path: 'M 898,118 L 948,96 L 988,108 L 982,142 L 946,158 L 938,215 L 916,262 L 902,256 L 912,195 L 892,175 Z'
+        }
+    );
+})();
+</script>
+    <script>
+(function() {
+    const vTimer = document.getElementById('vTimer');
+    const vEge = document.getElementById('vEge');
+    const zones = window.REAL_RF_MAP_ZONES;
+    if (!vTimer || !zones) return;
+
+    // Удаляем старые схематичные карты, чтобы заменить их на географическую
+    document.querySelectorAll('.card').forEach(function(c) {
+        const h = c.querySelector('h3');
+        if (h && h.textContent.includes('Интерактивная карта экзамена по России')) {
+            c.remove();
+        }
+    });
+
+    const EXAMS = Array.of(
+        { name: 'Итоговое сочинение (2 дек)', date: '2026-12-02', dur: 14100000 },
+        { name: 'ЕГЭ: История, Химия, Литература', date: '2027-05-24', dur: 12600000 },
+        { name: 'ЕГЭ: Русский язык', date: '2027-05-28', dur: 12600000 },
+        { name: 'ЕГЭ: Математика (профиль/база)', date: '2027-06-01', dur: 14100000 },
+        { name: 'ЕГЭ: Обществознание и Физика', date: '2027-06-04', dur: 12600000 },
+        { name: 'ЕГЭ: Информатика (КЕГЭ)', date: '2027-06-08', dur: 14100000 },
+        { name: 'ЕГЭ: Биология, География, Ин.яз', date: '2027-06-11', dur: 14100000 }
+    );
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function fmt(ms) {
+        const d = Math.floor(ms / 86400000);
+        const h = Math.floor((ms / 3600000) % 24);
+        const m = Math.floor((ms / 60000) % 60);
+        const s = Math.floor((ms / 1000) % 60);
+        return (d > 0 ? d + ' дн ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+    }
+
+    function buildGeoMap(container, defIdx, hasSelect) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.cssText = 'margin-top:14px;text-align:left;';
+        const uid = 'geo_' + Math.random().toString(36).slice(2, 7);
+        let selTz = Number(localStorage.getItem('tz') || 4);
+        let exIdx = defIdx;
+
+        card.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">' +
+                '<h3 style="color:var(--cyan);">🗺️ Географическая карта волны экзамена по РФ</h3>' +
+                (hasSelect
+                    ? '<select id="' + uid + '_s" style="font-size:12px;">' +
+                        EXAMS.slice(1).map(function(e, i) { return '<option value="' + (i + 1) + '">' + e.name + '</option>'; }).join('') +
+                      '</select>'
+                    : '<span style="font-size:12px;color:var(--emerald);font-weight:700;">Итоговое сочинение • 10:00</span>') +
+            '</div>' +
+            '<div id="' + uid + '_sum" style="background:var(--inner);border:1px solid var(--border);padding:10px 12px;border-radius:12px;font-size:13px;margin-bottom:10px;line-height:1.45;"></div>' +
+            '<div style="background:radial-gradient(circle at 50% 45%, #0c192e, #030712);border:1px solid var(--border);border-radius:14px;padding:10px;overflow:hidden;margin-bottom:10px;">' +
+                '<svg viewBox="0 25 1000 355" style="width:100%;height:auto;display:block;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.6));">' +
+                    zones.map(function(z) {
+                        return '<g class="' + uid + '_z" data-tz="' + z.tz + '" style="cursor:pointer;">' +
+                            '<path id="' + uid + '_p_' + z.tz + '" d="' + z.path + '" fill="#1e293b" stroke="#090d16" stroke-width="1.8" stroke-linejoin="round" style="transition:fill 0.3s, stroke 0.3s;"></path>' +
+                            '<text x="' + z.lx + '" y="' + z.ly + '" fill="#f8fafc" font-size="10.5" font-weight="bold" text-anchor="middle" pointer-events="none" style="text-shadow:0 1px 3px #000;">' + z.code + '</text>' +
+                            '<text id="' + uid + '_t_' + z.tz + '" x="' + z.lx + '" y="' + (z.ly + 13) + '" fill="#94a3b8" font-size="9.5" font-weight="bold" text-anchor="middle" pointer-events="none" style="text-shadow:0 1px 3px #000;">--:--</text>' +
+                        '</g>';
+                    }).join('') +
+                '</svg>' +
+                '<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:11px;color:var(--muted);margin-top:6px;">' +
+                    '<span><b style="color:#34d399;">●</b> Пишут сейчас</span>' +
+                    '<span><b style="color:#38bdf8;">●</b> Ожидают старта</span>' +
+                    '<span><b style="color:#facc15;">◎</b> Выбранный регион</span>' +
+                    '<span><b style="color:#64748b;">●</b> Завершили</span>' +
+                '</div>' +
+            '</div>' +
+            '<div id="' + uid + '_det" style="background:var(--inner);border:1px solid var(--cyan);padding:10px 12px;border-radius:12px;font-size:13px;"></div>';
+
+        container.appendChild(card);
+
+        if (hasSelect) {
+            document.getElementById(uid + '_s').onchange = function() {
+                exIdx = Number(this.value);
+                renderGeo();
+            };
+        }
+
+        card.querySelectorAll('.' + uid + '_z').forEach(function(g) {
+            g.onclick = function() {
+                selTz = Number(g.getAttribute('data-tz'));
+                renderGeo();
+            };
+        });
+
+        function renderGeo() {
+            const now = Date.now();
+            const ex = EXAMS.at(exIdx);
+            const activeList = Array.of();
+            let nextObj = null;
+
+            zones.forEach(function(z) {
+                const tzs = (z.tz >= 0 ? '+' : '-') + pad(Math.abs(z.tz)) + ':00';
+                const st = new Date(ex.date + 'T10:00:00' + tzs).getTime();
+                const end = st + ex.dur;
+                const pEl = document.getElementById(uid + '_p_' + z.tz);
+                const tEl = document.getElementById(uid + '_t_' + z.tz);
+
+                if (now >= st && now < end) {
+                    activeList.push(z.name + ' (UTC+' + z.tz + ')');
+                    pEl.setAttribute('fill', 'rgba(52, 211, 153, 0.58)');
+                    tEl.textContent = 'ПИШУТ!';
+                    tEl.setAttribute('fill', '#6ee7b7');
+                } else if (now < st) {
+                    const rem = st - now;
+                    if (!nextObj || rem < nextObj.rem) nextObj = { z: z, rem: rem };
+                    pEl.setAttribute('fill', 'rgba(56, 189, 248, 0.28)');
+                    const hrs = Math.floor(rem / 3600000);
+                    tEl.textContent = hrs > 48 ? Math.floor(hrs / 24) + ' дн' : 'через ' + hrs + 'ч';
+                    tEl.setAttribute('fill', '#7dd3fc');
+                } else {
+                    pEl.setAttribute('fill', 'rgba(71, 85, 105, 0.35)');
+                    tEl.textContent = 'Готово';
+                    tEl.setAttribute('fill', '#94a3b8');
+                }
+
+                if (z.tz === selTz) {
+                    pEl.setAttribute('stroke', '#facc15');
+                    pEl.setAttribute('stroke-width', '2.8');
+                } else {
+                    pEl.setAttribute('stroke', '#090d16');
+                    pEl.setAttribute('stroke-width', '1.6');
+                }
+            });
+
+            const nowHtml = activeList.length
+                ? '<span style="color:var(--emerald);font-weight:700;">● Сейчас пишут:</span> ' + activeList.join(', ')
+                : '<span style="color:var(--muted);">Сейчас в аудиториях тихо (экзамен не идет ни в одном регионе).</span>';
+            const nextHtml = nextObj
+                ? '<div style="margin-top:4px;"><span style="color:var(--cyan);font-weight:700;">⏭ Следующая волна:</span> ' + nextObj.z.name + ' (UTC+' + nextObj.z.tz + ') — старт через <strong>' + fmt(nextObj.rem) + '</strong></div>'
+                : '<div style="margin-top:4px;color:var(--emerald);">Все регионы России завершили этот экзамен!</div>';
+            document.getElementById(uid + '_sum').innerHTML = nowHtml + nextHtml;
+
+            const cur = zones.find(function(x) { return x.tz === selTz; }) || zones.at(2);
+            const cTzs = (cur.tz >= 0 ? '+' : '-') + pad(Math.abs(cur.tz)) + ':00';
+            const cSt = new Date(ex.date + 'T10:00:00' + cTzs).getTime();
+            const cEnd = cSt + ex.dur;
+            let detStatus = '';
+            if (now >= cSt && now < cEnd) {
+                detStatus = '<span style="color:var(--emerald);font-weight:700;">● Экзамен идет прямо сейчас! До конца: ' + fmt(cEnd - now) + '</span>';
+            } else if (now < cSt) {
+                detStatus = '<span style="color:var(--cyan);font-weight:700;">⏳ До начала в этом регионе: ' + fmt(cSt - now) + '</span> (ровно ' + Math.floor((cSt - now) / 3600000) + ' ч)';
+            } else {
+                detStatus = '<span style="color:var(--muted);">✓ Экзамен в этом регионе завершен</span>';
+            }
+
+            document.getElementById(uid + '_det').innerHTML =
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
+                    '<strong style="color:#facc15;">📍 ' + cur.name + ' (UTC+' + cur.tz + ')</strong>' +
+                    '<span style="font-size:11px;color:var(--muted);">Нажмите на любой регион карты</span>' +
+                '</div>' +
+                '<div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Крупные города: ' + cur.cities + '</div>' +
+                '<div>' + detStatus + '</div>';
+        }
+
+        renderGeo();
+        setInterval(renderGeo, 1000);
+    }
+
+    buildGeoMap(vTimer, 0, false);
+    if (vEge && vEge.firstElementChild) buildGeoMap(vEge.firstElementChild, 1, true);
+})();
+</script>
 </body>
 </html>
