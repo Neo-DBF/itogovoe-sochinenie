@@ -1,4 +1,4 @@
-const CACHE = 'is-rf-v3';
+const CACHE = 'is-rf-v4';
 const ASSETS = Array.of('./', './index.html', './manifest.json');
 
 self.addEventListener('install', function(e) {
@@ -19,13 +19,18 @@ self.addEventListener('activate', function(e) {
 });
 
 self.addEventListener('fetch', function(e) {
+    if (e.request.method !== 'GET' || !e.request.url.startsWith('http')) return;
     e.respondWith(
         fetch(e.request).then(function(res) {
-            const copy = res.clone();
-            caches.open(CACHE).then(function(c) { c.put(e.request, copy); });
+            if (res && res.status === 200 && res.type === 'basic') {
+                const copy = res.clone();
+                caches.open(CACHE).then(function(c) { c.put(e.request, copy); });
+            }
             return res;
         }).catch(function() {
-            return caches.match(e.request);
+            return caches.match(e.request).then(function(cached) {
+                return cached || Response.error();
+            });
         })
     );
 });
