@@ -14,3 +14,4 @@
 * **Борисов Данил Дмитриевич** (ученик 11 класса)
 * GitHub: [@Neo-DBF](https://github.com)
 * Email: `borisov.danil678@gmail.com`
+https://neo-dbf.github.io/itogovoe-sochinenie/
