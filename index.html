@@ -5953,5 +5953,41 @@ createInteractiveMapWidget(vEge.firstElementChild, 1, true);
     });
 })();
 </script>
+    <script>
+(function() {
+    // 1. Останавливаем абсолютно все фоновые интервалы старой блочной карты
+    const highestId = window.setInterval(function(){}, 100000);
+    for (let i = 1; i <= highestId; i++) {
+        window.clearInterval(i);
+    }
+
+    // 2. Перезапускаем только главный таймер страницы, если он есть
+    if (typeof tick === 'function') {
+        tick();
+        window.setInterval(tick, 1000);
+    }
+
+    // 3. Возвращаем скрытый контейнер drawerCustomList, чтобы старая функция меню не ругалась
+    function ensureDummyDrawer() {
+        if (!document.getElementById('drawerCustomList')) {
+            const d1 = document.createElement('div');
+            d1.id = 'drawerCustomList';
+            d1.style.display = 'none';
+            document.body.appendChild(d1);
+        }
+        if (!document.getElementById('drawerCustomSec')) {
+            const d2 = document.createElement('div');
+            d2.id = 'drawerCustomSec';
+            d2.style.display = 'none';
+            document.body.appendChild(d2);
+        }
+    }
+    ensureDummyDrawer();
+    const bBtn = document.getElementById('burgerMenuBtn');
+    if (bBtn) {
+        bBtn.addEventListener('click', ensureDummyDrawer, true);
+    }
+})();
+</script>
 </body>
 </html>
