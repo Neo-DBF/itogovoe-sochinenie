@@ -9399,5 +9399,191 @@ button.primary {
     };
 })();
 </script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    document.querySelectorAll('#vReadersClub').forEach(function(el) { el.remove(); });
+
+    const ALL_BOOKS = (window.READERS_CLUB_BOOKS && window.READERS_CLUB_BOOKS.length >= 20)
+        ? window.READERS_CLUB_BOOKS
+        : Array.of(
+            { title: 'Капитанская дочка', author: 'А.С. Пушкин', desc: 'Честь, милосердие, долг и любовь на фоне Пугачевского бунта.' },
+            { title: 'Преступление и наказание', author: 'Ф.М. Достоевский', desc: 'Психологический роман о совести, раскаянии и нравственном выборе.' },
+            { title: 'Мастер и Маргарита', author: 'М.А. Булгаков', desc: 'Мистика, сатира, настоящая любовь и вечный спор добра со злом.' },
+            { title: 'Война и мир', author: 'Л.Н. Толстой', desc: 'Эпопея о поиске своего пути, патриотизме, семье и нравственном выборе.' },
+            { title: 'Герой нашего времени', author: 'М.Ю. Лермонтов', desc: 'Психологический роман о смысле жизни, дружбе и фатализме.' },
+            { title: 'Отцы и дети', author: 'И.С. Тургенев', desc: 'Конфликт поколений и испытание нигилизма любовью и природой.' },
+            { title: 'Судьба человека', author: 'М.А. Шолохов', desc: 'Рассказ о силе духа, мужестве на войне и милосердии к сироте.' },
+            { title: 'Телеграмма', author: 'К.Г. Паустовский', desc: 'Рассказ о дочернем долге, памяти и важности не опоздать с добротой.' },
+            { title: 'Юшка', author: 'А.П. Платонов', desc: 'История о тихом добросердечии и жестокости равнодушной толпы.' },
+            { title: 'Гранатовый браслет', author: 'А.И. Куприн', desc: 'История чистой, безответной и самоотверженной любви.' },
+            { title: '451 градус по Фаренгейту', author: 'Рэй Брэдбери', desc: 'Мир, где сжигают книги, и пожарный, решивший спасти культуру.' },
+            { title: '1984', author: 'Джордж Оруэлл', desc: 'Антиутопия о тотальном контроле, свободе мысли и цене правды.' },
+            { title: 'Мы', author: 'Е.И. Замятин', desc: 'Конфликт личной свободы и бездушного математического государства.' },
+            { title: 'Цветы для Элджернона', author: 'Дэниел Киз', desc: 'Трогательная фантастика о гениальности, одиночестве и человечности.' },
+            { title: 'Марсианин', author: 'Энди Вейер', desc: 'Выживание инженера на Марсе с помощью науки и чувства юмора.' },
+            { title: 'Пикник на обочине', author: 'А. и Б. Стругацкие', desc: 'Философская фантастика о Зоне и ответственности человечества.' },
+            { title: 'Дюна', author: 'Фрэнк Герберт', desc: 'Космическая сага о планете Арракис, экологии, власти и взрослении.' },
+            { title: 'Десять негритят', author: 'Агата Кристи', desc: 'Герметичный детектив о неотвратимости возмездия.' },
+            { title: 'Граф Монте-Кристо', author: 'Александр Дюма', desc: 'Роман о предательстве, терпении, мести и умении простить.' },
+            { title: 'Три товарища', author: 'Эрих Мария Ремарк', desc: 'Книга о настоящей мужской дружбе, верности и любви.' },
+            { title: 'Маленький принц', author: 'А. де Сент-Экзюпери', desc: 'Мудрая сказка о дружбе и ответственности за тех, кого приручили.' },
+            { title: 'Зеленая миля', author: 'Стивен Кинг', desc: 'Драма о сострадании, справедливости и чуде в темные времена.' },
+            { title: 'Два капитана', author: 'В.А. Каверин', desc: 'Роман под девизом «Бороться и искать, найти и не сдаваться».' },
+            { title: 'Алые паруса', author: 'Александр Грин', desc: 'Феерия о том, что чудеса нужно делать своими руками.' },
+            { title: 'Собачье сердце', author: 'М.А. Булгаков', desc: 'Повесть об опасном эксперименте и ответственности ученого.' },
+            { title: 'Обломов', author: 'И.А. Гончаров', desc: 'История о лени, мечтах и о том, как важно не упустить жизнь.' },
+            { title: 'А зори здесь тихие...', author: 'Борис Васильев', desc: 'Повесть о подвиге пяти девушек-зенитчиц на войне.' },
+            { title: 'Уроки французского', author: 'В.Г. Распутин', desc: 'Рассказ о гордости, доброте учительницы и уроках на всю жизнь.' },
+            { title: 'Старик и море', author: 'Эрнест Хемингуэй', desc: 'Притча о несгибаемой воле человека в схватке со стихией.' },
+            { title: 'Убить пересмешника', author: 'Харпер Ли', desc: 'Книга о справедливости, воспитании совести и смелости.' }
+        );
+
+    window.RF_CLEAN_BOOKS = ALL_BOOKS;
+
+    const clubSec = document.createElement('div');
+    clubSec.id = 'vReadersClub';
+    clubSec.className = 'view hidden';
+    clubSec.innerHTML =
+        '<div class="card" style="text-align:left;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">' +
+                '<h3 style="color:var(--cyan);margin:0;">📖 Клуб читателей (' + ALL_BOOKS.length + ' книг)</h3>' +
+                '<button id="rcPickRndBtn" class="primary" style="font-size:12px;">🎲 Случайная книга</button>' +
+            '</div>' +
+            '<input id="rcFullSearch" placeholder="Поиск по автору, названию или описанию..." style="margin-bottom:10px;">' +
+            '<div id="rcFullGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;"></div>' +
+        '</div>';
+    wrap.insertBefore(clubSec, wrap.lastElementChild);
+
+    function renderAllClubBooks(q) {
+        const grid = document.getElementById('rcFullGrid');
+        const list = ALL_BOOKS.filter(function(b) {
+            return !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || b.desc.toLowerCase().includes(q);
+        });
+        grid.innerHTML = list.map(function(b) {
+            return '<div class="item" style="cursor:default;">' +
+                '<strong style="color:var(--cyan);font-size:14px;">«' + b.title + '»</strong>' +
+                '<div style="font-size:12px;font-weight:700;margin:3px 0;">' + b.author + '</div>' +
+                '<div style="font-size:12px;color:var(--muted);">' + b.desc + '</div>' +
+            '</div>';
+        }).join('');
+    }
+    renderAllClubBooks('');
+    document.getElementById('rcFullSearch').oninput = function() {
+        renderAllClubBooks(this.value.trim().toLowerCase());
+    };
+    document.getElementById('rcPickRndBtn').onclick = function() {
+        const b = ALL_BOOKS.at(Math.floor(Math.random() * ALL_BOOKS.length));
+        alert('🎲 Книга для вас:\n«' + b.title + '» — ' + b.author + '\n\n' + b.desc);
+    };
+})();
+</script>
+<script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    if (!wrap) return;
+
+    const egeCalcSec = document.createElement('div');
+    egeCalcSec.id = 'vEgeCleanCalc';
+    egeCalcSec.className = 'view hidden';
+    egeCalcSec.innerHTML =
+        '<div class="card" style="text-align:left;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">🧮 Калькулятор перевода первичных баллов ЕГЭ</h3>' +
+            '<p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Выберите предмет и укажите первичный балл за работу:</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+                '<select id="cleanScSubj" style="flex:1;min-width:180px;">' +
+                    '<option value="50">Русский язык (макс. 50 перв.)</option>' +
+                    '<option value="32">Математика профиль (макс. 32 перв.)</option>' +
+                    '<option value="29">Информатика КЕГЭ (макс. 29 перв.)</option>' +
+                    '<option value="58">Обществознание (макс. 58 перв.)</option>' +
+                    '<option value="45">Физика (макс. 45 перв.)</option>' +
+                    '<option value="42">История (макс. 42 перв.)</option>' +
+                    '<option value="57">Биология (макс. 57 перв.)</option>' +
+                    '<option value="56">Химия (макс. 56 перв.)</option>' +
+                    '<option value="82">Английский язык (макс. 82 перв.)</option>' +
+                '</select>' +
+                '<input id="cleanScRaw" type="number" min="0" max="82" value="24" style="width:130px;">' +
+            '</div>' +
+            '<div id="cleanScResult" style="background:var(--inner);border:1px solid var(--emerald);padding:12px;border-radius:12px;font-size:15px;color:var(--emerald);font-weight:700;">Первичный балл: 24 из 50 → Тестовый балл ЕГЭ: ~53 из 100</div>' +
+        '</div>';
+    wrap.insertBefore(egeCalcSec, wrap.lastElementChild);
+
+    function calcCleanScore() {
+        const max = Number(document.getElementById('cleanScSubj').value) || 50;
+        const raw = Math.min(max, Math.max(0, Number(document.getElementById('cleanScRaw').value) || 0));
+        const pct = raw / max;
+        const testScore = raw === max ? 100 : (raw === 0 ? 0 : Math.min(99, Math.round(Math.pow(pct, 0.86) * 100)));
+        document.getElementById('cleanScResult').textContent = 'Первичный балл: ' + raw + ' из ' + max + ' → Тестовый балл ЕГЭ: ~' + testScore + ' из 100';
+    }
+    document.getElementById('cleanScSubj').onchange = calcCleanScore;
+    document.getElementById('cleanScRaw').oninput = calcCleanScore;
+
+    const egeSumSec = document.createElement('div');
+    egeSumSec.id = 'vEgeCleanSum';
+    egeSumSec.className = 'view hidden';
+    egeSumSec.innerHTML =
+        '<div class="card" style="text-align:left;">' +
+            '<h3 style="color:var(--cyan);margin-bottom:6px;">📊 Калькулятор суммы баллов ЕГЭ + ИД</h3>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px;">' +
+                '<div><div style="font-size:11px;color:var(--muted);">Предмет 1</div><input id="cs1" type="number" min="0" max="100" value="82"></div>' +
+                '<div><div style="font-size:11px;color:var(--muted);">Предмет 2</div><input id="cs2" type="number" min="0" max="100" value="78"></div>' +
+                '<div><div style="font-size:11px;color:var(--muted);">Предмет 3</div><input id="cs3" type="number" min="0" max="100" value="85"></div>' +
+                '<div><div style="font-size:11px;color:var(--muted);">Бонус ИД (0–10)</div><input id="csId" type="number" min="0" max="10" value="5"></div>' +
+            '</div>' +
+            '<div id="csTotalOut" style="background:var(--inner);border:1px solid var(--cyan);padding:12px;border-radius:12px;font-size:18px;font-weight:800;color:var(--cyan);">Итоговая конкурсная сумма: 250 баллов</div>' +
+        '</div>';
+    wrap.insertBefore(egeSumSec, wrap.lastElementChild);
+
+    function calcCleanSum() {
+        const a = Math.min(100, Math.max(0, Number(document.getElementById('cs1').value) || 0));
+        const b = Math.min(100, Math.max(0, Number(document.getElementById('cs2').value) || 0));
+        const c = Math.min(100, Math.max(0, Number(document.getElementById('cs3').value) || 0));
+        const d = Math.min(10, Math.max(0, Number(document.getElementById('csId').value) || 0));
+        document.getElementById('csTotalOut').textContent = 'Итоговая конкурсная сумма: ' + (a + b + c + d) + ' баллов';
+    }
+    Array.of('cs1', 'cs2', 'cs3', 'csId').forEach(function(id) { document.getElementById(id).oninput = calcCleanSum; });
+
+    window.rfOpenEgeTab = function(idx) {
+        window.rfOpenViewId('vEge');
+        const vEge = document.getElementById('vEge');
+        if (idx === 1) {
+            if (vEge) vEge.classList.add('hidden');
+            egeCalcSec.classList.remove('hidden');
+            return;
+        }
+        if (idx === 2) {
+            if (vEge) vEge.classList.add('hidden');
+            egeSumSec.classList.remove('hidden');
+            return;
+        }
+        if (vEge) {
+            Array.from(vEge.children).forEach(function(c, i) {
+                if (idx === 0) c.classList.toggle('hidden', i !== 0);
+                else if (idx === 3) c.classList.toggle('hidden', i < 3);
+            });
+        }
+    };
+
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                const navBox = document.querySelector('#cleanShelvesModal > div');
+                if (!navBox) return;
+                const count = (window.RF_CLEAN_BOOKS || Array.of()).length;
+                const clubBtns = Array.from(navBox.querySelectorAll('button')).filter(function(b) {
+                    return b.textContent.includes('Клуб читателей');
+                });
+                clubBtns.forEach(function(b, i) {
+                    if (i > 0) b.remove();
+                    else b.textContent = '📖 Клуб читателей (' + count + ' книг)';
+                });
+            }, 180);
+        });
+    }
+})();
+</script>
 </body>
 </html>
