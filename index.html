@@ -8923,5 +8923,295 @@ button.primary {
     border-radius: 6px;
 }
 </style>
+    <script>
+(function() {
+    window.PATCHED_BM_DB = {
+        rus: {
+            title: '✒️ Русский язык (Базовый минимум)',
+            must: Array.of(
+                'Орфоэпический словник ФИПИ (№4) и словарь паронимов (№5) — учатся строго по официальным спискам.',
+                'Правописание Н/НН в причастиях и отглагольных прилагательных (№15), корни с чередованием (№9) и приставки ПРЕ-/ПРИ- (№10).',
+                'Пунктуация в ССП, СПП и БСП (№16–21), обособление причастных и деепричастных оборотов (№17).',
+                'Структура сочинения ЕГЭ (№27): формулировка проблемы, комментарий с 2 примерами и связью, позиция автора и своя позиция.'
+            ),
+            traps: 'В №27 не путать проблему с темой, не пересказывать текст вместо анализа и следить за речью (К7–К10).',
+            allowed: 'Справочных материалов нет — разрешены только черная гелевая ручка и паспорт.'
+        },
+        math: {
+            title: '📐 Математика: Профиль и База',
+            must: Array.of(
+                'Тригонометрия: формулы приведения, двойного угла, основное тождество и отбор корней на окружности (№13).',
+                'Логарифмы, показательные уравнения и метод рационализации для неравенств (№15).',
+                'Производная и первообразная: геометрический и физический смысл, поиск экстремумов на отрезке (№8, №12).',
+                'Экономическая задача (№16): формулы аннуитетных и дифференцированных платежей.'
+            ),
+            traps: 'Потеря ОДЗ в логарифмах и корнях (№13, №15), деление на выражение с переменной без проверки на ноль.',
+            allowed: 'В КИМе выдается справочный лист. Разрешена линейка без справочной информации.'
+        },
+        inf: {
+            title: '🐍 Информатика (КЕГЭ)',
+            must: Array.of(
+                'Системы счисления (№14), алгебра логики и таблицы истинности (№2, №15).',
+                'Рекурсия и динамическое программирование (№16, №23), теория игр (№19–21).',
+                'Обработка строк и символьных последовательностей (№12, №24), маски чисел и делители (№25).',
+                'Базовые алгоритмы Python: списочные включения, множества (set), словари, itertools и чтение файлов.'
+            ),
+            traps: 'Переполнение глубины рекурсии в Python (нужен sys.setrecursionlimit) и путаница в индексах.',
+            allowed: 'На ПК доступны Python, Excel / Calc, текстовые редакторы и калькулятор.'
+        },
+        soc: {
+            title: '⚖️ Обществознание',
+            must: Array.of(
+                'Конституция РФ: основы строя, права граждан, полномочия Президента, Госдумы, Совфеда и Правительства (№12, №13, №23).',
+                '5 блоков: Человек и общество, Экономика, Социальная сфера, Политика и Право.',
+                'Признаки понятий (№18) и правила сложного плана (№24: минимум 3 пункта, 2 детализированы в подпунктах).'
+            ),
+            traps: 'Подмена теоретических аргументов бытовыми примерами в №20 и путаница в полномочиях органов власти.',
+            allowed: 'Дополнительные материалы не разрешены.'
+        },
+        phys: {
+            title: '⚡ Физика',
+            must: Array.of(
+                'Механика: законы Ньютона, сохранения импульса и энергии, кинематика движения по окружности и под углом.',
+                'МКТ и термодинамика: уравнение Менделеева-Клапейрона, первый закон термодинамики и КПД цикла Карно.',
+                'Электродинамика и оптика: закон Ома для полной цепи, сила Лоренца и Ампера, индукция и формула линзы.',
+                'Квантовая физика: уравнение Эйнштейна для фотоэффекта и закон радиоактивного распада.'
+            ),
+            traps: 'Забытый перевод единиц в систему СИ и отсутствие обоснования законов в задаче №26.',
+            allowed: 'Справочные данные в КИМе, непрограммируемый инженерный калькулятор и линейка.'
+        },
+        hist: {
+            title: '🏛 История',
+            must: Array.of(
+                'Хронология ключевых событий истории России с IX по XXI век и синхронизация со всеобщей историей (№1, №2).',
+                'Историческая география: умение читать карты военных походов, восстаний и границ (№9–12).',
+                'Культура России: архитектура, иконопись, живопись, литература и их авторы (№15, №16).',
+                'Причинно-следственные связи (№18) и работа с историческими терминами (№19).'
+            ),
+            traps: 'Ошибки в определении века по году (1812 год — XIX век) и неточный факт в №19.',
+            allowed: 'Дополнительные материалы не разрешены.'
+        }
+    };
+})();
+</script>
+<script>
+(function() {
+    const db = window.PATCHED_BM_DB;
+    const bmSec = document.getElementById('vEgeBaseMin');
+    if (!db || !bmSec) return;
+
+    Object.assign(db, {
+        bio: {
+            title: '🧬 Биология',
+            must: Array.of(
+                'Цитология и метаболизм: строение клетки, митоз и мейоз (наборы хромосом и ДНК!), фотосинтез и обмен.',
+                'Генетика (№28): задачи на сцепленное наследование, кроссинговер и наследование, сцепленное с полом.',
+                'Анатомия человека, Ботаника и Зоология (циклы развития растений и паразитов).',
+                'Экспериментальная методология (№22–23): нулевая гипотеза, отрицательный контроль и переменные.'
+            ),
+            traps: 'Неполные ответы во 2-й части — нужно прописывать каждый шаг причинно-следственной связи.',
+            allowed: 'Калькулятор ЗАПРЕЩЕН — все расчеты выполняются вручную.'
+        },
+        chem: {
+            title: '⚗️ Химия',
+            must: Array.of(
+                'Общая химия: электронные конфигурации, типы связей, гидролиз солей и электролиз.',
+                'Неорганика: свойства оксидов, кислот, оснований и амфотерных соединений, качественные реакции.',
+                'Органика: классы углеводородов и кислородсодержащих веществ, цепочки превращений (№32).',
+                'ОВР (№29) и расчетные задачи на растворы, смеси и атомистику (№33, №34).'
+            ),
+            traps: 'Неуравненные коэффициенты в ОВР и путаница между массовой долей и молярностью.',
+            allowed: 'Таблица Менделеева, Таблица растворимости, Ряд активности металлов и непрограммируемый калькулятор.'
+        },
+        lit: {
+            title: '📚 Литература',
+            must: Array.of(
+                'Кодификатор: сюжет, образы, детали и герои текстов от «Слова о полку Игореве» до прозы XX века.',
+                'Теория литературы: тропы (метафора, эпитет, гипербола), стихотворные размеры и роды/жанры.',
+                'Сопоставительный анализ (№5, №10) и большое сочинение на литературную тему (№11: от 200 слов).'
+            ),
+            traps: 'Подмена анализа пересказом и искажение имен персонажей или авторской позиции.',
+            allowed: 'Орфографический словарь (выдается организаторами в аудитории).'
+        },
+        geo: {
+            title: '🌍 География',
+            must: Array.of(
+                'Географические координаты, определение азимута и построение профиля рельефа местности (№22).',
+                'Часовые пояса России, климатограммы и природные зоны.',
+                'Население мира и РФ: воспроизводство, урбанизация и хозяйство регионов России.'
+            ),
+            traps: 'Неправильный масштаб профиля рельефа и ошибки в знаках при расчете поясного времени.',
+            allowed: 'Карты РФ и мира (в КИМе), линейка, транспортир и непрограммируемый калькулятор.'
+        },
+        eng: {
+            title: '🇬🇧 Иностранный язык (Английский)',
+            must: Array.of(
+                'Грамматика и словообразование (№19–29): времена, пассивный залог, Conditionals, суффиксы/префиксы.',
+                'Письмо другу (№37: 100–140 слов) и Эссе-проект по таблице/диаграмме (№38: 200–250 слов, 5 абзацев).',
+                'Устная часть: чтение вслух, 4 вопроса, интервью и голосовое сообщение другу по проекту (Task 4).'
+            ),
+            traps: 'Выход за лимит слов в письме/эссе и забытые ссылки на иллюстрации в Task 4.',
+            allowed: 'Никакие словари и справочники не разрешены.'
+        }
+    });
+
+    function drawBmCard(key) {
+        const item = Reflect.get(db, key) || db.rus;
+        const box = document.getElementById('bmDetailCard');
+        if (!box) return;
+        box.innerHTML =
+            '<h4 style="color:var(--cyan);font-size:16px;margin-bottom:10px;">' + item.title + '</h4>' +
+            '<div style="font-size:13px;font-weight:700;color:var(--emerald);margin-bottom:6px;">✅ Базовый минимум (что нужно знать):</div>' +
+            '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">' +
+                item.must.map(function(pt) {
+                    return '<div style="background:var(--inner);padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.45;">• ' + pt + '</div>';
+                }).join('') +
+            '</div>' +
+            '<div style="background:rgba(248,113,113,0.12);border:1px solid #f87171;padding:10px 12px;border-radius:10px;font-size:12.5px;color:#fca5a5;margin-bottom:10px;">' +
+                '<strong>⚠️ Главная ловушка ФИПИ:</strong> ' + item.traps +
+            '</div>' +
+            '<div style="background:rgba(56,189,248,0.1);border:1px solid var(--cyan);padding:10px 12px;border-radius:10px;font-size:12.5px;color:var(--text);">' +
+                '<strong>🎒 Справочники и разрешенные предметы:</strong> ' + item.allowed +
+            '</div>';
+    }
+
+    bmSec.querySelectorAll('.bm-btn').forEach(function(btn) {
+        btn.onclick = function() {
+            bmSec.querySelectorAll('.bm-btn').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            drawBmCard(btn.getAttribute('data-bm'));
+        };
+    });
+
+    drawBmCard('rus');
+})();
+</script>
+<script>
+(function() {
+    function hideAllSections() {
+        document.querySelectorAll('.view, .custom-view').forEach(function(v) {
+            v.classList.add('hidden');
+        });
+        const vEge = document.getElementById('vEge');
+        if (vEge) vEge.classList.add('hidden');
+    }
+
+    function showProperEgeTab(mode) {
+        hideAllSections();
+        const vEge = document.getElementById('vEge');
+        if (!vEge) return;
+        vEge.classList.remove('hidden');
+
+        const cards = Array.from(vEge.children);
+        cards.forEach(function(c) { c.classList.add('hidden'); });
+
+        cards.forEach(function(c) {
+            const hasTimers = Boolean(c.querySelector('#egeGrid') || c.querySelector('#fipiSubjSel') || c.textContent.includes('Таймеры всех предметов'));
+            const hasScale = Boolean(c.querySelector('#scSubj') || c.querySelector('#goalInp') || c.textContent.includes('Перевод первичных'));
+            const hasSum = Boolean(c.querySelector('#uS1') || c.querySelector('#uTot') || c.textContent.includes('Сумма баллов'));
+            const hasMotiv = Boolean(c.querySelector('#egeMagicOrb') || c.textContent.includes('Звезды и составители'));
+
+            if (mode === 'timers' && hasTimers) c.classList.remove('hidden');
+            else if (mode === 'calc' && hasScale) c.classList.remove('hidden');
+            else if (mode === 'sum' && hasSum) c.classList.remove('hidden');
+            else if (mode === 'motiv' && hasMotiv) c.classList.remove('hidden');
+        });
+    }
+
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (burgerBtn) {
+        burgerBtn.addEventListener('click', function() {
+            setTimeout(function() {
+                const navBox = document.querySelector('#cleanShelvesModal > div');
+                if (!navBox) return;
+
+                // 1. Гарантированно добавляем «📖 Клуб читателей (100 книг)» в первую полочку
+                const shelves = navBox.querySelectorAll('div > div:nth-child(2)');
+                const isShelf = shelves.length > 0 ? shelves.item(0) : null;
+                if (isShelf && document.getElementById('vReadersClub') && !isShelf.querySelector('[data-club-fix="1"]')) {
+                    const cb = document.createElement('button');
+                    cb.setAttribute('data-club-fix', '1');
+                    cb.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);color:#38bdf8;';
+                    cb.textContent = '📖 Клуб читателей (100 книг)';
+                    isShelf.appendChild(cb);
+                }
+
+                // 2. Удаляем любые дублирующиеся кнопки по тексту
+                const seenTexts = Array.of();
+                navBox.querySelectorAll('button').forEach(function(b) {
+                    const t = b.textContent.trim();
+                    if (t === '✕' || t.includes('▾') || t.includes('▸')) return;
+                    if (seenTexts.includes(t)) {
+                        b.remove();
+                    } else {
+                        seenTexts.push(t);
+                    }
+                });
+
+                // 3. Привязываем точные переходы для всех кнопок меню
+                navBox.querySelectorAll('button').forEach(function(b) {
+                    const t = b.textContent.trim();
+                    if (t.includes('Клуб читателей')) {
+                        b.onclick = function() {
+                            document.getElementById('cleanShelvesModal').classList.add('hidden');
+                            hideAllSections();
+                            const el = document.getElementById('vReadersClub');
+                            if (el) el.classList.remove('hidden');
+                        };
+                    } else if (t.includes('Таймеры, карта и ФИПИ')) {
+                        b.onclick = function() {
+                            document.getElementById('cleanShelvesModal').classList.add('hidden');
+                            showProperEgeTab('timers');
+                        };
+                    } else if (t.includes('Калькулятор баллов и цели')) {
+                        b.onclick = function() {
+                            document.getElementById('cleanShelvesModal').classList.add('hidden');
+                            showProperEgeTab('calc');
+                        };
+                    } else if (t.includes('Сумма баллов + ИД')) {
+                        b.onclick = function() {
+                            document.getElementById('cleanShelvesModal').classList.add('hidden');
+                            showProperEgeTab('sum');
+                        };
+                    } else if (t.includes('Звезды и Шар судьбы')) {
+                        b.onclick = function() {
+                            document.getElementById('cleanShelvesModal').classList.add('hidden');
+                            showProperEgeTab('motiv');
+                        };
+                    } else if (t.includes('Базовый минимум ЕГЭ')) {
+                        b.onclick = function() {
+                            document.getElementById('cleanShelvesModal').classList.add('hidden');
+                            hideAllSections();
+                            const el = document.getElementById('vEgeBaseMin');
+                            if (el) el.classList.remove('hidden');
+                        };
+                    } else if (t.includes('Роскошный максимум ЕГЭ')) {
+                        b.onclick = function() {
+                            document.getElementById('cleanShelvesModal').classList.add('hidden');
+                            hideAllSections();
+                            const el = document.getElementById('vEgeLuxMax');
+                            if (el) el.classList.remove('hidden');
+                        };
+                    } else if (t.includes('Технический блок')) {
+                        b.onclick = function() {
+                            document.getElementById('cleanShelvesModal').classList.add('hidden');
+                            hideAllSections();
+                            const el = document.getElementById('vTechEgeGuide');
+                            if (el) el.classList.remove('hidden');
+                        };
+                    } else if (t.includes('Гуманитарный блок')) {
+                        b.onclick = function() {
+                            document.getElementById('cleanShelvesModal').classList.add('hidden');
+                            hideAllSections();
+                            const el = document.getElementById('vHumEgeGuide');
+                            if (el) el.classList.remove('hidden');
+                        };
+                    }
+                });
+            }, 95);
+        });
+    }
+})();
+</script>
 </body>
 </html>
