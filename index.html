@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="winter">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Итоговое сочинение • РФ (UTC+2 — UTC+12)</title>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="wrapper">
+    <!-- Важное объявление из админки -->
+    <div class="alert-banner hidden" id="globalAlert">Объявление</div>
+
+    <!-- Верхняя панель управления -->
+    <header class="top-controls">
+        <div class="control-group">
+            <label for="tzSelect">Регион:</label>
+            <select id="tzSelect" class="glass-select">
+                <option value="2">Калининград (UTC+2)</option>
+                <option value="3">Москва / СПб (UTC+3)</option>
+                <option value="4" selected>Удмуртская Республика (UTC+4)</option>
+                <option value="5">Екатеринбург / Пермь (UTC+5)</option>
+                <option value="6">Омск (UTC+6)</option>
+                <option value="7">Красноярск / Новосибирск (UTC+7)</option>
+                <option value="8">Иркутск (UTC+8)</option>
+                <option value="9">Якутск (UTC+9)</option>
+                <option value="10">Владивосток (UTC+10)</option>
+                <option value="11">Магадан (UTC+11)</option>
+                <option value="12">Камчатка (UTC+12)</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label for="themeSelect">Атмосфера:</label>
+            <select id="themeSelect" class="glass-select">
+                <option value="winter">Зимняя ночь</option>
+                <option value="aurora">Ночное сияние</option>
+                <option value="spring">Весеннее утро</option>
+                <option value="minimal">Строгий минимализм</option>
+            </select>
+        </div>
+
+        <button class="action-btn" id="shareBtn" title="Скопировать ссылку с вашим регионом">
+            Поделиться
+        </button>
+    </header>
+
+    <!-- Навигация по разделам -->
+    <nav class="nav-tabs">
+        <button class="nav-btn active" data-section="timerSection">Таймер и сборы</button>
+        <button class="nav-btn" data-section="booksSection">Банк аргументов</button>
+        <button class="nav-btn" data-section="criteriaSection">Критерии ФИПИ</button>
+        <button class="nav-btn" data-section="draftSection">Пробный черновик</button>
+    </nav>
+
+    <!-- РАЗДЕЛ 1: ТАЙМЕР И ЧЕКЛИСТ -->
+    <main id="timerSection" class="section-view active">
+        <div class="glass-card" id="mainCard">
+            <div class="top-pill">
+                <span class="pulse-dot">•</span>
+                <span id="regionBadge">Удмуртская Республика • UTC+4 (10:00)</span>
+            </div>
+
+            <h1 id="pageTitle">Итоговое сочинение</h1>
+            <p class="subtitle">Официальное расписание • Начало в 10:00 по местному времени</p>
+
+            <div class="tabs" id="stageTabs">Загрузка этапов...</div>
+            <div id="timerContainer">Загрузка таймера...</div>
+            <div class="status-banner" id="statusBanner">Синхронизация времени...</div>
+            <p class="daily-quote" id="dailyQuote">«Главное — спокойствие, четкий тезис и опора на любимую книгу.»</p>
+        </div>
+
+        <div class="glass-card checklist-card">
+            <div class="checklist-header">
+                <h2>Чеклист на экзамен</h2>
+                <span class="checklist-counter" id="checkCounter">0 / 6 готово</span>
+            </div>
+            <div class="checklist-grid" id="checklistGrid">Загрузка списка...</div>
+        </div>
+    </main>
+
+    <!-- РАЗДЕЛ 2: БАНК УНИВЕРСАЛЬНЫХ КНИГ -->
+    <section id="booksSection" class="section-view hidden">
+        <div class="glass-card text-left">
+            <div class="section-head">
+                <h2>Универсальные произведения для К2</h2>
+                <p class="subtitle-sm">Проверенные книги, которые закрывают большинство тем всех 3 разделов ФИПИ</p>
+            </div>
+            <div class="books-grid" id="booksGrid">Загрузка книг...</div>
+        </div>
+    </section>
+
+    <!-- РАЗДЕЛ 3: КРИТЕРИИ ЗАЧЕТА ФИПИ -->
+    <section id="criteriaSection" class="section-view hidden">
+        <div class="glass-card text-left">
+            <div class="section-head">
+                <h2>Правила получения «зачета» (ФИПИ)</h2>
+                <p class="subtitle-sm">Чтобы получить итоговый «зачет», нужно выполнить Т1 + Т2 + К1 + К2 + хотя бы один из К3–К5</p>
+            </div>
+            <div class="criteria-list" id="criteriaList">Загрузка критериев...</div>
+        </div>
+    </section>
+
+    <!-- РАЗДЕЛ 4: ПРОБНЫЙ ЧЕРНОВИК И ГИБРИДНЫЙ ЭКСПЕРТ -->
+    <section id="draftSection" class="section-view hidden">
+        <div class="glass-card text-left">
+            <div class="section-head">
+                <h2>Тренажер и гибридный эксперт ФИПИ</h2>
+                <p class="subtitle-sm">Автоматический подсчет слов, проверка по К1–К5 и опциональный разбор нейросетью</p>
+            </div>
+
+            <div class="btn-row wrap" style="margin-bottom: 12px;">
+                <button class="secondary-btn sm" id="randomTopicBtn">Случайная тема ФИПИ</button>
+                <button class="secondary-btn sm" id="toggleApiBtn">Подключить нейросеть (API)</button>
+            </div>
+
+            <input type="text" id="essayTopicInput" class="glass-input" placeholder="Выберите случайную тему или впишите свою..." style="margin-bottom: 12px;">
+
+            <!-- Настройки API (скрыты по умолчанию) -->
+            <div id="apiSettingsBox" class="admin-block hidden" style="margin-bottom: 14px; padding: 14px; background: var(--card-inner); border-radius: 14px;">
+                <h4>Настройка внешнего ИИ-эксперта (OpenRouter / Groq / OpenAI)</h4>
+                <div class="grid-2" style="margin-top: 8px;">
+                    <input type="text" id="apiEndpointInput" class="glass-input" placeholder="URL (по умолч. OpenRouter)" value="https://openrouter.ai">
+                    <input type="text" id="apiModelInput" class="glass-input" placeholder="Модель" value="google/gemma-2-9b-it:free">
+                </div>
+                <input type="password" id="apiKeyInput" class="glass-input" placeholder="Вставьте ваш API-ключ (сохраняется только у вас в браузере)">
+                <button class="primary-btn sm" id="saveApiBtn" style="margin-top: 8px;">Сохранить ключ API</button>
+            </div>
+
+            <textarea id="essayTextArea" class="glass-input" rows="11" placeholder="Начните писать сочинение здесь... Черновик сохраняется автоматически." style="resize: vertical; line-height: 1.55;"></textarea>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 0.85rem;">
+                <span id="wordCountBadge">Слов: <strong>0</strong> / 250 минимум (рек. 350+)</span>
+                <div class="btn-row" style="margin-top: 0;">
+                    <button class="primary-btn sm" id="runLocalCheckBtn">Локальная проверка (К1–К5)</button>
+                    <button class="action-btn" id="runAiCheckBtn" style="padding: 7px 12px; font-size: 0.8rem;">Проверить нейросетью</button>
+                </div>
+            </div>
+
+            <div id="expertResultBox" class="hidden" style="margin-top: 18px; padding: 18px; background: var(--card-inner); border: 1px solid var(--glass-border); border-radius: 16px; line-height: 1.5; font-size: 0.88rem;">Результат проверки</div>
+        </div>
+    </section>
+
+    <!-- ФУТЕР АВТОРА -->
+    <footer class="glass-card author-footer">
+        <div class="author-info">
+            <div class="author-title">Автор идеи и разработки: <strong>Борисов Данил Дмитриевич</strong></div>
+            <div class="author-links">
+                <span>Ученик 11 класса</span> •
+                <a href="https://github.com" target="_blank" rel="noopener">GitHub: Neo-DBF</a> •
+                <a href="mailto:borisov.danil678@gmail.com">borisov.danil678@gmail.com</a>
+            </div>
+        </div>
+        <button class="admin-trigger" id="openAdminBtn">Админ-панель</button>
+    </footer>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО АДМИНИСТРАТОРА -->
+<div class="modal-overlay hidden" id="adminModal">
+    <div class="glass-card modal-card">
+        <div class="modal-header">
+            <h3>Панель администратора (Neo-DBF)</h3>
+            <button class="close-modal" id="closeAdminBtn">✕</button>
+        </div>
+
+        <!-- Экран входа -->
+        <div id="adminLoginView">
+            <p class="modal-desc">Введите пароль администратора для управления сайтом:</p>
+            <input type="password" id="adminPassInput" class="glass-input" placeholder="Пароль (по умолчанию Neo-DBF)">
+            <div class="modal-actions">
+                <button class="primary-btn" id="loginSubmitBtn">Войти</button>
+                <button class="link-btn" id="forgotPassBtn">Забыли пароль?</button>
+            </div>
+            <p class="error-text hidden" id="loginError">Неверный пароль</p>
+        </div>
+
+        <!-- Экран управления -->
+        <div id="adminPanelView" class="hidden">
+            <div class="admin-stats">
+                <div class="stat-box">
+                    <span class="stat-num" id="statTotalVisits">...</span>
+                    <span class="stat-lbl">Всего визитов (онлайн)</span>
+                </div>
+                <div class="stat-box">
+                    <span class="stat-num" id="statLocalVisits">1</span>
+                    <span class="stat-lbl">Открытий на этом ПК</span>
+                </div>
+            </div>
+
+            <div class="admin-block">
+                <h4>1. Важное объявление сверху страницы</h4>
+Используйте код с осторожностью.
+Опубликовать
+Скрыть
+
+2. Напутствие / Цитата под таймером
+
+Сохранить фразу
+3. Ручной перенос даты этапа
+
+
+Основной срок (декабрь)
+Доп. срок №1 (февраль)
+Доп. срок №2 (апрель)
+
+
+
+
+Применить дату
+Вернуть авто-даты
+
+4. Редактор чеклиста
+
+
+
+
+Добавить пункт
+Список пунктов
+5. Инструменты и безопасность
+
+Тест режима экзамена (3ч 55м)
+Экспорт настроек (JSON)
+Импорт настроек
+
+
+
+Сменить пароль
