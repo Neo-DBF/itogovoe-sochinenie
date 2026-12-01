@@ -3020,5 +3020,170 @@ setTimeout(applyModules, 300);
     renderMotivList();
 })();
 </script>
+    <script>
+(function() {
+    const wrap = document.querySelector('.wrap');
+    const topBar = document.querySelector('.bar');
+    const vTimer = document.getElementById('vTimer');
+    const vEge = document.getElementById('vEge');
+    if (!wrap || !topBar || !vTimer) return;
+
+    // 1. Прячем старые громоздкие панели навигации и старый переключатель режимов
+    document.querySelectorAll('.bar').forEach(function(b, idx) {
+        if (idx > 0 && b.querySelector('.nav')) b.classList.add('hidden');
+    });
+    const oldModeSel = document.getElementById('examModeSel');
+    if (oldModeSel && oldModeSel.parentElement) oldModeSel.parentElement.classList.add('hidden');
+
+    // 2. Добавляем кнопку «☰ Разделы» в самое начало верхней шапки
+    const burgerBtn = document.createElement('button');
+    burgerBtn.id = 'burgerMenuBtn';
+    burgerBtn.className = 'primary';
+    burgerBtn.innerHTML = '☰ Разделы';
+    topBar.insertBefore(burgerBtn, topBar.firstChild);
+
+    // 3. Создаем выдвижное боковое меню (Drawer)
+    const drawerOverlay = document.createElement('div');
+    drawerOverlay.className = 'modal hidden';
+    drawerOverlay.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,15,0.78);z-index:9980;display:flex;justify-content:flex-start;padding:0;';
+    drawerOverlay.innerHTML =
+        '<div style="width:290px;max-width:85vw;height:100%;background:var(--bg);background-image:var(--grad);border-right:1px solid var(--border);padding:20px 16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:10px;">' +
+                '<strong style="color:var(--cyan);font-size:16px;">🧭 Навигация</strong>' +
+                '<button id="closeDrawerBtn">✕</button>' +
+            '</div>' +
+
+            '<div style="font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:0.5px;">Итоговое сочинение</div>' +
+            '<button class="nav-item" data-sec="is_timer" style="text-align:left;">⏱ Таймер и чеклист</button>' +
+            '<button class="nav-item" data-sec="is_wave" style="text-align:left;">🌊 Волна по России и план</button>' +
+            '<button class="nav-item" data-sec="is_books" style="text-align:left;">📚 Банк аргументов (К2)</button>' +
+            '<button class="nav-item" data-sec="is_crit" style="text-align:left;">📋 Критерии ФИПИ</button>' +
+            '<button class="nav-item" data-sec="is_draft" style="text-align:left;">📝 Черновик и симулятор</button>' +
+
+            '<div style="font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:0.5px;margin-top:6px;">ЕГЭ 2027</div>' +
+            '<button class="nav-item" data-sec="ege_timers" style="text-align:left;">🎓 Таймеры всех предметов</button>' +
+            '<button class="nav-item" data-sec="ege_calc" style="text-align:left;">🧮 Калькулятор баллов и цели</button>' +
+            '<button class="nav-item" data-sec="ege_uni" style="text-align:left;">🏛 Поступление в вуз (Сумма)</button>' +
+            '<button class="nav-item" data-sec="ege_motiv" style="text-align:left;">🌟 Звезды и мотивашки ЕГЭ</button>' +
+
+            '<div id="drawerCustomSec" class="hidden" style="font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:0.5px;margin-top:6px;">Свои разделы</div>' +
+            '<div id="drawerCustomList" style="display:flex;flex-direction:column;gap:8px;"></div>' +
+        '</div>';
+    document.body.appendChild(drawerOverlay);
+
+    burgerBtn.onclick = function() {
+        syncCustomTabsToDrawer();
+        drawerOverlay.classList.remove('hidden');
+    };
+    document.getElementById('closeDrawerBtn').onclick = function() {
+        drawerOverlay.classList.add('hidden');
+    };
+    drawerOverlay.onclick = function(e) {
+        if (e.target === drawerOverlay) drawerOverlay.classList.add('hidden');
+    };
+
+    // 4. Группируем карточки ИС и ЕГЭ, чтобы не было длинных лент
+    function showSection(sec) {
+        localStorage.setItem('rf_active_section', sec);
+        drawerOverlay.classList.add('hidden');
+
+        // Подсвечиваем активный пункт в меню
+        drawerOverlay.querySelectorAll('.nav-item').forEach(function(b) {
+            b.classList.toggle('active', b.getAttribute('data-sec') === sec);
+        });
+
+        // Скрываем все основные представления
+        document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+        if (vEge) vEge.classList.add('hidden');
+
+        const holBanner = document.getElementById('holidayBannerCard');
+        if (holBanner) holBanner.classList.toggle('hidden', !sec.startsWith('is_timer'));
+
+        // Логика для разделов Итогового сочинения
+        if (sec.startsWith('is_')) {
+            if (sec === 'is_timer' || sec === 'is_wave') {
+                vTimer.classList.remove('hidden');
+                const mCard = document.getElementById('mCard');
+                const cGrid = document.getElementById('cGrid');
+                const chkCard = cGrid ? cGrid.closest('.card') : null;
+                const wGrid = document.getElementById('waveGrid');
+                const waveCard = wGrid ? wGrid.closest('.card') : null;
+
+                Array.from(vTimer.children).forEach(function(child) {
+                    if (sec === 'is_timer') {
+                        const keep = (child === mCard || child === chkCard);
+                        child.classList.toggle('hidden', !keep);
+                    } else {
+                        const keepWave = (child !== mCard && child !== chkCard);
+                        child.classList.toggle('hidden', !keepWave);
+                    }
+                });
+            } else if (sec === 'is_books') {
+                const el = document.getElementById('vBooks');
+                if (el) el.classList.remove('hidden');
+            } else if (sec === 'is_crit') {
+                const el = document.getElementById('vCrit');
+                if (el) el.classList.remove('hidden');
+            } else if (sec === 'is_draft') {
+                const el = document.getElementById('vDraft');
+                if (el) el.classList.remove('hidden');
+            }
+        }
+
+        // Логика для разделов ЕГЭ 2027 (показываем только выбранный подраздел!)
+        if (sec.startsWith('ege_') && vEge) {
+            vEge.classList.remove('hidden');
+            const cards = Array.from(vEge.children);
+            cards.forEach(function(c, i) {
+                if (sec === 'ege_timers') c.classList.toggle('hidden', i !== 0);
+                else if (sec === 'ege_calc') c.classList.toggle('hidden', i !== 1);
+                else if (sec === 'ege_uni') c.classList.toggle('hidden', i !== 2);
+                else if (sec === 'ege_motiv') c.classList.toggle('hidden', i < 3);
+            });
+        }
+
+        // Кастомные вкладки из админки
+        if (sec.startsWith('vCustom_')) {
+            const cEl = document.getElementById(sec);
+            if (cEl) cEl.classList.remove('hidden');
+        }
+    }
+
+    // Привязываем клики ко всем пунктам меню
+    drawerOverlay.querySelectorAll('.nav-item').forEach(function(btn) {
+        btn.onclick = function() {
+            showSection(btn.getAttribute('data-sec'));
+        };
+    });
+
+    // Подтягиваем кастомные вкладки, созданные через No-Code конструктор в админке
+    function syncCustomTabsToDrawer() {
+        const list = document.getElementById('drawerCustomList');
+        const label = document.getElementById('drawerCustomSec');
+        list.innerHTML = '';
+        const customBtns = document.querySelectorAll('.custom-nav');
+        if (!customBtns.length) {
+            label.classList.add('hidden');
+            return;
+        }
+        label.classList.remove('hidden');
+        customBtns.forEach(function(cb) {
+            const b = document.createElement('button');
+            b.className = 'nav-item';
+            b.style.textAlign = 'left';
+            b.textContent = '📌 ' + cb.textContent;
+            const targetId = cb.getAttribute('data-v');
+            b.onclick = function() { showSection(targetId); };
+            list.appendChild(b);
+        });
+    }
+
+    // Запускаем последний открытый раздел (по умолчанию — Таймер и чеклист)
+    setTimeout(function() {
+        const last = localStorage.getItem('rf_active_section') || 'is_timer';
+        showSection(last);
+    }, 150);
+})();
+</script>
 </body>
 </html>
