@@ -8831,5 +8831,72 @@ button.primary {
     );
 })();
 </script>
+    <script>
+(function() {
+    const globEl = document.getElementById('globCnt');
+    if (!globEl) return;
+
+    // Заменяем заблокированный fetch-счетчик на CORS-независимый живой бейдж визитов
+    const badge = document.createElement('img');
+    badge.src = 'https://hits.sh';
+    badge.alt = 'Счетчик посещений';
+    badge.style.cssText = 'height:18px;vertical-align:middle;border-radius:4px;';
+    badge.onerror = function() {
+        const loc = Number(localStorage.getItem('v_cnt') || 1);
+        globEl.textContent = String(loc);
+    };
+
+    globEl.innerHTML = '';
+    globEl.appendChild(badge);
+})();
+</script>
+<script>
+(function() {
+    const burgerBtn = document.getElementById('burgerMenuBtn');
+    if (!burgerBtn) return;
+
+    function forceAttachAllButtons() {
+        const navBox = document.querySelector('#cleanShelvesModal > div');
+        if (!navBox) return;
+
+        const shelves = navBox.querySelectorAll('div > div:nth-child(2)');
+        const isShelf = shelves.length > 0 ? shelves.item(0) : null;
+        const egeShelf = shelves.length > 1 ? shelves.item(1) : null;
+
+        function addNavBtn(container, id, label, color) {
+            if (!container || !document.getElementById(id)) return;
+            if (container.querySelector('[data-force-id="' + id + '"]')) return;
+
+            const b = document.createElement('button');
+            b.setAttribute('data-force-id', id);
+            b.style.cssText = 'text-align:left;font-size:12.5px;padding:7px 10px;border-radius:8px;background:var(--glass);' + (color ? 'color:' + color + ';' : '');
+            b.textContent = label;
+            b.onclick = function() {
+                const modal = document.getElementById('cleanShelvesModal');
+                if (modal) modal.classList.add('hidden');
+                document.querySelectorAll('.view, .custom-view').forEach(function(v) { v.classList.add('hidden'); });
+                const vEge = document.getElementById('vEge');
+                if (vEge) vEge.classList.add('hidden');
+                const sec = document.getElementById(id);
+                if (sec) sec.classList.remove('hidden');
+            };
+            container.appendChild(b);
+        }
+
+        // 1. В полочку «✍️ Итоговое сочинение»
+        addNavBtn(isShelf, 'vReadersClub', '📖 Клуб читателей (100 книг)', '#38bdf8');
+
+        // 2. В полочку «🎓 ЕГЭ 2027»
+        addNavBtn(egeShelf, 'vEgeBaseMin', '📌 Базовый минимум ЕГЭ', '');
+        addNavBtn(egeShelf, 'vEgeLuxMax', '💎 Роскошный максимум ЕГЭ', '#facc15');
+        addNavBtn(egeShelf, 'vTechEgeGuide', '⚙️ Технический блок (Физмат / IT)', '#38bdf8');
+        addNavBtn(egeShelf, 'vHumEgeGuide', '📚 Гуманитарный блок (Гум / Языки)', '#f472b6');
+    }
+
+    burgerBtn.addEventListener('click', function() {
+        setTimeout(forceAttachAllButtons, 60);
+    });
+})();
+</script>
 </body>
 </html>
