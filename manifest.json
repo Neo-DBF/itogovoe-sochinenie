@@ -1,0 +1,9 @@
+{
+  "name": "Итоговое сочинение • РФ",
+  "short_name": "Сочинение 11",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070815",
+  "theme_color": "#38bdf8",
+  "icons": []
+}
