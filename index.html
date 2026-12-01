@@ -3,447 +3,217 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Итоговое сочинение • РФ (UTC+2 — UTC+12)</title>
+    <title>Итоговое сочинение • РФ</title>
     <style>
         :root {
-            --bg-deep: #070815;
-            --bg-gradient: radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.22) 0%, transparent 45%),
-                           radial-gradient(circle at 85% 80%, rgba(56, 189, 248, 0.22) 0%, transparent 50%),
-                           linear-gradient(180deg, #060918 0%, #0b1126 100%);
-            --glass-bg: rgba(15, 22, 46, 0.68);
-            --glass-border: rgba(165, 180, 252, 0.2);
-            --card-inner: rgba(9, 13, 30, 0.78);
-            --neon-cyan: #38bdf8;
-            --neon-violet: #a855f7;
-            --neon-emerald: #34d399;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
+            --bg: #070815;
+            --grad: radial-gradient(circle at 15% 15%, rgba(99,102,241,.25), transparent 45%), radial-gradient(circle at 85% 80%, rgba(56,189,248,.25), transparent 50%), linear-gradient(180deg, #060918, #0b1126);
+            --glass: rgba(15, 22, 46, 0.72);
+            --border: rgba(165, 180, 252, 0.2);
+            --inner: rgba(9, 13, 30, 0.8);
+            --cyan: #38bdf8;
+            --emerald: #34d399;
+            --text: #f8fafc;
+            --muted: #94a3b8;
         }
         [data-theme="aurora"] {
-            --bg-deep: #050a14;
-            --bg-gradient: radial-gradient(circle at 20% 20%, rgba(52, 211, 153, 0.25) 0%, transparent 50%),
-                           radial-gradient(circle at 80% 30%, rgba(168, 85, 247, 0.25) 0%, transparent 50%),
-                           linear-gradient(180deg, #040812 0%, #091526 100%);
-            --neon-cyan: #2dd4bf;
+            --grad: radial-gradient(circle at 20% 20%, rgba(52,211,153,.25), transparent 50%), radial-gradient(circle at 80% 30%, rgba(168,85,247,.25), transparent 50%), linear-gradient(180deg, #040812, #091526);
+            --cyan: #2dd4bf;
         }
         [data-theme="spring"] {
-            --bg-deep: #e0f2fe;
-            --bg-gradient: radial-gradient(circle at 15% 15%, rgba(251, 207, 232, 0.55) 0%, transparent 50%),
-                           linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
-            --glass-bg: rgba(255, 255, 255, 0.8);
-            --glass-border: rgba(56, 189, 248, 0.3);
-            --card-inner: rgba(241, 245, 249, 0.9);
-            --neon-cyan: #0284c7;
-            --neon-emerald: #059669;
-            --text-main: #0f172a;
-            --text-muted: #475569;
+            --bg: #e0f2fe;
+            --grad: radial-gradient(circle at 15% 15%, rgba(251,207,232,.6), transparent 50%), linear-gradient(180deg, #f0f9ff, #e0f2fe);
+            --glass: rgba(255, 255, 255, 0.85);
+            --border: rgba(56, 189, 248, 0.35);
+            --inner: rgba(241, 245, 249, 0.95);
+            --cyan: #0284c7;
+            --emerald: #059669;
+            --text: #0f172a;
+            --muted: #475569;
         }
         [data-theme="minimal"] {
-            --bg-deep: #09090b;
-            --bg-gradient: #09090b;
-            --glass-bg: #121215;
-            --glass-border: #27272a;
-            --card-inner: #18181b;
-            --neon-cyan: #e4e4e7;
-            --neon-emerald: #22c55e;
-            --text-main: #fafafa;
-            --text-muted: #a1a1aa;
+            --bg: #09090b; --grad: #09090b; --glass: #121215; --border: #27272a; --inner: #18181b; --cyan: #e4e4e7; --emerald: #22c55e; --text: #fafafa; --muted: #a1a1aa;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        body {
-            background-color: var(--bg-deep);
-            background-image: var(--bg-gradient);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 20px 16px 40px;
-            overflow-x: hidden;
-        }
-        .wrapper { position: relative; z-index: 1; max-width: 800px; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg); background-image: var(--grad); color: var(--text); min-height: 100vh; display: flex; justify-content: center; padding: 20px 14px 40px; }
+        .wrap { max-width: 780px; width: 100%; display: flex; flex-direction: column; gap: 14px; }
         .hidden { display: none !important; }
-        .alert-banner { background: rgba(56, 189, 248, 0.2); border: 1px solid var(--neon-cyan); padding: 12px; border-radius: 14px; text-align: center; font-weight: 600; }
-        .top-controls, .nav-tabs, .glass-card {
-            background: var(--glass-bg);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid var(--glass-border);
-            border-radius: 22px;
-        }
-        .top-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
-        .control-group { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-muted); }
-        .glass-select, .glass-input { background: var(--card-inner); color: var(--text-main); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 11px; font-size: 0.85rem; outline: none; }
-        .glass-input { width: 100%; }
-        .action-btn, .primary-btn, .secondary-btn { cursor: pointer; border-radius: 11px; font-weight: 600; font-size: 0.85rem; padding: 8px 14px; border: 1px solid var(--glass-border); transition: 0.2s; }
-        .action-btn { background: rgba(56, 189, 248, 0.16); color: var(--text-main); border-color: var(--neon-cyan); }
-        .primary-btn { background: var(--neon-cyan); color: #06101f; border: none; }
-        .secondary-btn { background: var(--card-inner); color: var(--text-main); }
-        .nav-tabs { display: flex; gap: 6px; padding: 6px; flex-wrap: wrap; }
-        .nav-btn { flex: 1; min-width: 130px; background: transparent; border: none; color: var(--text-muted); padding: 10px; border-radius: 14px; font-weight: 600; cursor: pointer; }
-        .nav-btn.active { background: var(--card-inner); color: var(--text-main); border: 1px solid var(--glass-border); }
-        .glass-card { padding: 28px 24px; text-align: center; }
-        .glass-card.exam-active { border-color: var(--neon-emerald); box-shadow: 0 0 30px rgba(52, 211, 153, 0.25); }
-        .top-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: var(--neon-cyan); padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; margin-bottom: 14px; }
-        h1 { font-size: 1.9rem; font-weight: 800; margin-bottom: 6px; }
-        .subtitle { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 22px; }
-        .tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
-        .tab-btn { background: var(--card-inner); color: var(--text-muted); border: 1px solid var(--glass-border); padding: 8px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
-        .tab-btn.active { border-color: var(--neon-cyan); color: var(--text-main); }
-        .timer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
-        .timer-grid.exam-mode { grid-template-columns: repeat(3, 1fr); max-width: 500px; margin: 0 auto 18px; }
-        .time-box { background: var(--card-inner); border: 1px solid var(--glass-border); border-radius: 18px; padding: 18px 8px; }
-        .time-value { font-size: 2.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-        .time-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; margin-top: 6px; letter-spacing: 1px; }
-        .progress-wrap { max-width: 500px; margin: 0 auto 18px; }
-        .progress-bar-bg { height: 8px; background: var(--card-inner); border-radius: 999px; overflow: hidden; border: 1px solid var(--glass-border); }
-        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-emerald)); }
-        .status-banner { display: inline-block; padding: 10px 16px; border-radius: 12px; background: var(--card-inner); border: 1px solid var(--glass-border); font-size: 0.9rem; color: var(--text-muted); }
-        .status-banner strong { color: var(--text-main); }
-        .status-banner.live { border-color: var(--neon-emerald); color: var(--neon-emerald); }
-        .daily-quote { margin-top: 14px; font-size: 0.86rem; font-style: italic; color: var(--text-muted); }
-        .text-left { text-align: left; }
-        .checklist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-        .checklist-grid, .books-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-        .check-item, .book-card, .crit-card { background: var(--card-inner); border: 1px solid var(--glass-border); padding: 14px; border-radius: 16px; }
-        .check-item { display: flex; gap: 10px; cursor: pointer; user-select: none; }
-        .check-item.checked { border-color: var(--neon-emerald); opacity: 0.8; }
-        .check-box { width: 20px; height: 20px; min-width: 20px; border-radius: 6px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; font-weight: 800; color: transparent; }
-        .check-item.checked .check-box { background: var(--neon-emerald); border-color: var(--neon-emerald); color: #061815; }
-        .check-item.checked .check-title { text-decoration: line-through; color: var(--text-muted); }
-        .check-note { display: block; font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
-        .author-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 18px 24px; text-align: left; }
-        .author-links { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
-        .author-links a { color: var(--neon-cyan); text-decoration: none; }
-        .modal-overlay { position: fixed; inset: 0; background: rgba(3, 5, 15, 0.82); backdrop-filter: blur(8px); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
-        .modal-card { max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; text-align: left; }
-        .admin-block { border-top: 1px solid var(--glass-border); padding-top: 12px; margin-top: 12px; }
-        .btn-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-        @media (max-width: 600px) { .timer-grid { grid-template-columns: repeat(2, 1fr); } .checklist-grid, .books-grid { grid-template-columns: 1fr; } }
+        .card, .bar { background: var(--glass); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 22px; }
+        .bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+        .card { padding: 26px 22px; text-align: center; }
+        .card.live { border-color: var(--emerald); box-shadow: 0 0 30px rgba(52,211,153,.25); }
+        select, input, textarea { background: var(--inner); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 11px; font-size: 14px; outline: none; }
+        input, textarea { width: 100%; }
+        button { cursor: pointer; border-radius: 11px; font-weight: 600; font-size: 14px; padding: 8px 14px; border: 1px solid var(--border); background: var(--inner); color: var(--text); }
+        button.primary { background: var(--cyan); color: #06101f; border: none; }
+        button.active { border-color: var(--cyan); color: var(--cyan); }
+        .pill { display: inline-block; background: rgba(56,189,248,.15); color: var(--cyan); padding: 5px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+        h1 { font-size: 28px; margin-bottom: 6px; }
+        .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+        .tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
+        .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+        .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 480px; margin: 0 auto 18px; }
+        .box { background: var(--inner); border: 1px solid var(--border); border-radius: 16px; padding: 16px 6px; }
+        .val { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; margin-top: 4px; }
+        .pbar { max-width: 480px; height: 8px; background: var(--inner); border-radius: 99px; margin: 0 auto 16px; overflow: hidden; }
+        .pfill { height: 100%; background: var(--emerald); }
+        .status { display: inline-block; padding: 9px 16px; border-radius: 11px; background: var(--inner); border: 1px solid var(--border); font-size: 14px; color: var(--muted); }
+        .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; text-align: left; }
+        .item { background: var(--inner); border: 1px solid var(--border); padding: 12px; border-radius: 14px; cursor: pointer; }
+        .item.done { border-color: var(--emerald); opacity: 0.7; text-decoration: line-through; }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
+        .modal .card { max-width: 480px; width: 100%; text-align: left; max-height: 90vh; overflow-y: auto; }
+        @media (max-width: 600px) { .grid4, .grid2 { grid-template-columns: 1fr 1fr; } .val { font-size: 30px; } }
     </style>
 </head>
 <body>
+<div class="wrap">
+    <div id="alertBox" class="card hidden" style="padding:12px;border-color:var(--cyan);font-weight:600;"></div>
+    <div class="bar">
+        <div>Регион: <select id="tz">
+            <option value="2">Калининград (UTC+2)</option><option value="3">Москва (UTC+3)</option>
+            <option value="4" selected>Удмуртская Республика (UTC+4)</option><option value="5">Екатеринбург (UTC+5)</option>
+            <option value="6">Омск (UTC+6)</option><option value="7">Красноярск (UTC+7)</option>
+            <option value="8">Иркутск (UTC+8)</option><option value="9">Якутск (UTC+9)</option>
+            <option value="10">Владивосток (UTC+10)</option><option value="11">Магадан (UTC+11)</option><option value="12">Камчатка (UTC+12)</option>
+        </select></div>
+        <div>Атмосфера: <select id="th">
+            <option value="winter">Зимняя ночь</option><option value="aurora">Ночное сияние</option>
+            <option value="spring">Весеннее утро</option><option value="minimal">Строгий минимализм</option>
+        </select></div>
+        <button id="shareBtn">Поделиться</button>
+    </div>
+    <div class="bar">
+        <button class="nav active" data-v="vTimer">Таймер и сборы</button>
+        <button class="nav" data-v="vBooks">Аргументы</button>
+        <button class="nav" data-v="vCrit">Критерии ФИПИ</button>
+        <button class="nav" data-v="vDraft">Черновик</button>
+    </div>
+    <div id="vTimer" class="view">
+        <div class="card" id="mCard">
+            <div class="pill" id="rBadge">Удмуртская Республика • UTC+4</div>
+            <h1 id="pTitle">Итоговое сочинение</h1>
+            <p class="sub">Официальное расписание • Начало в 10:00 по местному времени</p>
+            <div class="tabs" id="sTabs"></div>
+            <div id="tBox"></div>
+            <div class="status" id="sBan"></div>
+        </div>
+        <div class="card" style="margin-top:14px;text-align:left;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+                <h3>Чеклист на экзамен</h3><span id="cCount" style="color:var(--cyan);font-weight:700;">0/6</span>
+            </div>
+            <div class="grid2" id="cGrid"></div>
+        </div>
+    </div>
 
-<div class="wrapper">
-    <div class="alert-banner hidden" id="globalAlert">Объявление</div>
+    <div id="vBooks" class="view hidden"><div class="card" style="text-align:left;"><h3 style="margin-bottom:12px;">Универсальные книги для К2</h3><div class="grid2" id="bGrid"></div></div></div>
+    <div id="vCrit" class="view hidden"><div class="card" style="text-align:left;"><h3 style="margin-bottom:12px;">Критерии ФИПИ (Т1–Т2, К1–К5)</h3><div id="crList" style="display:flex;flex-direction:column;gap:8px;"></div></div></div>
+    <div id="vDraft" class="view hidden"><div class="card" style="text-align:left;">
+        <h3 style="margin-bottom:10px;">Пробный черновик</h3>
+        <button id="rndTop" style="margin-bottom:8px;">Случайная тема</button>
+        <input id="topInp" placeholder="Тема..." style="margin-bottom:8px;">
+        <textarea id="txtArea" rows="9" placeholder="Пишите здесь..."></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+            <span id="wCnt">Слов: 0 / 250</span><button class="primary" id="chkBtn">Проверить К1–К5</button>
+        </div>
+        <div id="resBox" class="hidden" style="margin-top:12px;padding:12px;background:var(--inner);border-radius:12px;"></div>
+    </div></div>
 
-    <header class="top-controls">
-        <div class="control-group">
-            <label for="tzSelect">Регион:</label>
-            <select id="tzSelect" class="glass-select">
-                <option value="2">Калининград (UTC+2)</option>
-                <option value="3">Москва / СПб (UTC+3)</option>
-                <option value="4" selected>Удмуртская Республика (UTC+4)</option>
-                <option value="5">Екатеринбург / Пермь (UTC+5)</option>
-                <option value="6">Омск (UTC+6)</option>
-                Красноярск / Новосибирск (UTC+7)
-Иркутск (UTC+8)
-Якутск (UTC+9)
-Владивосток (UTC+10)
-Магадан (UTC+11)
-Камчатка (UTC+12)
+    <div class="bar" style="font-size:13px;">
+        <div>Автор: <strong>Борисов Данил Дмитриевич</strong> (11 кл.) • <a href="https://github.com" target="_blank" style="color:var(--cyan)">GitHub: Neo-DBF</a> • <a href="mailto:borisov.danil678@gmail.com" style="color:var(--cyan)">borisov.danil678@gmail.com</a></div>
+        <button id="admOpen">Админ-панель</button>
+    </div>
+</div>
 
+<div class="modal hidden" id="admModal"><div class="card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:12px;"><h3>Админ-панель (Neo-DBF)</h3><button id="admClose">✕</button></div>
+    <div id="admAuth">
+        <input type="password" id="pInp" placeholder="Пароль (Neo-DBF)" style="margin-bottom:8px;">
+        <button class="primary" id="pBtn">Войти</button> <button id="pReset">Забыли пароль?</button>
+    </div>
+    <div id="admBody" class="hidden">
+        <p style="margin-bottom:10px;">Визитов на этом ПК: <strong id="visCnt">1</strong></p>
+        <input id="alInp" placeholder="Объявление сверху..." style="margin-bottom:6px;">
+        <button class="primary" id="alSave">Показать</button> <button id="alDel">Скрыть</button>
+        <hr style="margin:12px 0;border-color:var(--border);">
+        <select id="stSel" style="width:100%;margin-bottom:6px;"><option value="0">Основной срок</option><option value="1">Доп. срок №1</option><option value="2">Доп. срок №2</option></select>
+        <input type="datetime-local" id="dtInp" style="margin-bottom:6px;">
+        <button class="primary" id="dtSave">Перенести дату</button> <button id="dtAuto">Авто-даты</button>
+        <hr style="margin:12px 0;border-color:var(--border);">
+        <button id="tExam">Тест режима экзамена (3ч 55м)</button>
+        <input type="password" id="nPass" placeholder="Новый пароль" style="margin:8px 0;">
+        <button class="primary" id="sPass">Сменить пароль</button>
+    </div>
+</div></div>
 
-Атмосфера:
-Зимняя ночь
-Ночное сияние
-Весеннее утро
-Строгий минимализм
-
-
-Поделиться
-Таймер и сборы
-Банк аргументов
-Критерии ФИПИ
-Черновик и проверка
-Удмуртская Республика • UTC+4 (10:00)
-Итоговое сочинение
-Официальное расписание • Начало в 10:00 по местному времени
-Чеклист на экзамен
-0 / 6 готово
-
-
-
-Универсальные книги для К2
-
-Критерии зачета ФИПИ (Т1–Т2, К1–К5)
-
-Пробный черновик и проверка ФИПИ
-
-Случайная тема
-
-
-
-
-Слов: 0 / 250 минимум
-Проверить по К1–К5
-
-
-Автор идеи и разработки: Борисов Данил Дмитриевич
-
-Ученик 11 класса • GitHub: Neo-DBF • borisov.danil678@gmail.com
-
-
-Админ-панель
-
-Админ-панель (Neo-DBF)
-✕
-
-
-
-
-Войти
-Забыли пароль?
-
-
-Визитов на этом устройстве: 1
-Объявление сверху
-
-
-Показать
-Скрыть
-
-
-
-Ручной перенос даты этапа
-
-Основной срок
-Доп. срок №1
-Доп. срок №2
-
-
-
-Применить
-Авто-даты
-
-
-
-Инструменты
-
-Тест режима экзамена (3ч 55м)
-
-
-Сменить пароль
-
-
-
-(function() {
-const EXAM_MS = 14100000;
-let stageIdx = 0;
-let testMode = false;
-let testStart = 0;
-function pad(n) { return String(n).padStart(2, '0'); }
-function getWed(y, m, n) {
-const d = new Date(Date.UTC(y, m, 1));
-const off = (3 - d.getUTCDay() + 7) % 7;
-return { y: y, m: m + 1, d: 1 + off + (n - 1) * 7 };
-}
-function buildStages() {
-const now = new Date();
-const sy = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
-const ny = sy + 1;
-document.getElementById('pageTitle').textContent = 'Итоговое сочинение ' + sy + '/' + ny;
-const tz = Number(localStorage.getItem('rf_tz') || 4);
-const tzStr = (tz >= 0 ? '+' : '-') + pad(Math.abs(tz)) + ':00';
-const auto = [getWed(sy, 11, 1), getWed(ny, 1, 1), getWed(ny, 3, 2)];
-const custom = JSON.parse(localStorage.getItem('rf_custom_dt') || '{}');
-const names = ['Основной срок', 'Доп. срок №1', 'Доп. срок №2'];
-const mShort = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
-const mFull = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
-return names.map(function(name, i) {
-const c = custom[String(i)];
-if (c) {
-const dt = new Date(c + tzStr);
-return {
-name: name,
-short: dt.getDate() + ' ' + mShort.at(dt.getMonth()),
-full: dt.getDate() + ' ' + mFull.at(dt.getMonth()) + ' ' + dt.getFullYear() + ' в ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes()),
-ms: dt.getTime()
-};
-}
-const o = auto.at(i);
-return {
-name: name,
-short: o.d + ' ' + mShort.at(o.m - 1),
-full: o.d + ' ' + mFull.at(o.m - 1) + ' ' + o.y + ' в 10:00',
-ms: new Date(o.y + '-' + pad(o.m) + '-' + pad(o.d) + 'T10:00:00' + tzStr).getTime()
-};
-});
-}
-function renderTabs(stages) {
-const box = document.getElementById('stageTabs');
-box.innerHTML = stages.map(function(s, i) {
-return '' + s.name + ' (' + s.short + ')';
-}).join('');
-box.querySelectorAll('.tab-btn').forEach(function(b) {
-b.onclick = function() { testMode = false; stageIdx = Number(b.getAttribute('data-i')); tick(); };
-});
+<script>
+const EMS = 14100000; let sIdx = 0, tMode = false, tStart = 0;
+const pad = n => String(n).padStart(2, '0');
+function wed(y, m, n) { const d = new Date(Date.UTC(y, m, 1)); return { y, m: m + 1, d: 1 + ((3 - d.getUTCDay() + 7) % 7) + (n - 1) * 7 }; }
+function stages() {
+    const now = new Date(), sy = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1, ny = sy + 1;
+    document.getElementById('pTitle').textContent = 'Итоговое сочинение ' + sy + '/' + ny;
+    const tz = Number(localStorage.getItem('tz') || 4), tzs = (tz >= 0 ? '+' : '-') + pad(Math.abs(tz)) + ':00';
+    const auto = [wed(sy, 11, 1), wed(ny, 1, 1), wed(ny, 3, 2)], cust = JSON.parse(localStorage.getItem('cdt') || '{}');
+    const nm = ['Основной срок', 'Доп. срок №1', 'Доп. срок №2'], ms = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+    return nm.map((n, i) => {
+        if (cust[i]) { const d = new Date(cust[i] + tzs); return { n, s: d.getDate() + ' ' + ms.at(d.getMonth()), f: d.toLocaleString('ru-RU'), ms: d.getTime() }; }
+        const o = auto.at(i); return { n, s: o.d + ' ' + ms.at(o.m - 1), f: o.d + ' ' + ms.at(o.m - 1) + ' ' + o.y + ', 10:00', ms: new Date(o.y + '-' + pad(o.m) + '-' + pad(o.d) + 'T10:00:00' + tzs).getTime() };
+    });
 }
 function tick() {
-const stages = buildStages();
-renderTabs(stages);
-const tzSel = document.getElementById('tzSelect');
-document.getElementById('regionBadge').textContent = tzSel.options.item(tzSel.selectedIndex).text + ' • Старт 10:00';
-const st = stages.at(stageIdx);
-const start = testMode ? testStart : st.ms;
-const end = start + EXAM_MS;
-const now = Date.now();
-const card = document.getElementById('mainCard');
-const tBox = document.getElementById('timerContainer');
-const ban = document.getElementById('statusBanner');
-if (now < start) {
-card.classList.remove('exam-active');
-const diff = start - now;
-tBox.innerHTML = '' +
-'' + pad(Math.floor(diff / 86400000)) + 'Дней' +
-'' + pad(Math.floor((diff / 3600000) % 24)) + 'Часов' +
-'' + pad(Math.floor((diff / 60000) % 60)) + 'Минут' +
-'' + pad(Math.floor((diff / 1000) % 60)) + 'Секунд' +
-'';
-ban.className = 'status-banner';
-ban.innerHTML = 'Старт: ' + st.full + '';
-} else if (now < end) {
-card.classList.add('exam-active');
-const rem = end - now;
-const pct = ((now - start) / EXAM_MS) * 100;
-tBox.innerHTML = '' +
-'' + pad(Math.floor(rem / 3600000)) + 'Часов' +
-'' + pad(Math.floor((rem / 60000) % 60)) + 'Минут' +
-'' + pad(Math.floor((rem / 1000) % 60)) + 'Секунд' +
-'';
-ban.className = 'status-banner live';
-ban.textContent = 'Идет экзамен (3 часа 55 минут)';
-} else {
-card.classList.remove('exam-active');
-tBox.innerHTML = 'Этап завершен!';
-ban.className = 'status-banner';
-ban.innerHTML = 'Дата: ' + st.full + '';
+    const st = stages(), tz = document.getElementById('tz');
+    document.getElementById('rBadge').textContent = tz.options.item(tz.selectedIndex).text + ' • 10:00';
+    document.getElementById('sTabs').innerHTML = st.map((x, i) => '<button class="' + (i === sIdx ? 'active' : '') + '" onclick="window.setS(' + i + ')">' + x.n + ' (' + x.s + ')</button>').join('');
+    const cur = st.at(sIdx), start = tMode ? tStart : cur.ms, end = start + EMS, now = Date.now();
+    const card = document.getElementById('mCard'), box = document.getElementById('tBox'), ban = document.getElementById('sBan');
+    if (now < start) {
+        card.classList.remove('live'); const d = start - now;
+        box.innerHTML = '<div class="grid4"><div class="box"><div class="val">' + pad(Math.floor(d/86400000)) + '</div><div class="lbl">Дней</div></div><div class="box"><div class="val">' + pad(Math.floor((d/3600000)%24)) + '</div><div class="lbl">Часов</div></div><div class="box"><div class="val">' + pad(Math.floor((d/60000)%60)) + '</div><div class="lbl">Минут</div></div><div class="box"><div class="val">' + pad(Math.floor((d/1000)%60)) + '</div><div class="lbl">Секунд</div></div></div>';
+        ban.textContent = 'Старт: ' + cur.f;
+    } else if (now < end) {
+        card.classList.add('live'); const r = end - now, p = ((now - start) / EMS) * 100;
+        box.innerHTML = '<div class="grid3"><div class="box"><div class="val">' + pad(Math.floor(r/3600000)) + '</div><div class="lbl">Часов</div></div><div class="box"><div class="val">' + pad(Math.floor((r/60000)%60)) + '</div><div class="lbl">Минут</div></div><div class="box"><div class="val">' + pad(Math.floor((r/1000)%60)) + '</div><div class="lbl">Секунд</div></div></div><div class="pbar"><div class="pfill" style="width:' + p.toFixed(1) + '%"></div></div>';
+        ban.textContent = 'Идет экзамен (3 часа 55 минут)';
+    } else {
+        card.classList.remove('live'); box.innerHTML = '<h2 style="color:var(--emerald);padding:20px;">Этап завершен!</h2>'; ban.textContent = 'Дата: ' + cur.f;
+    }
 }
+window.setS = i => { tMode = false; sIdx = i; tick(); };
+const chkList = ['Паспорт без обложки', '2–3 черные гелевые ручки', 'Вода без газа и перекус', 'Лекарства (если нужны)', 'Обычные наручные часы', 'Оставить телефон дома / в штабе'];
+function rChk() {
+    const s = JSON.parse(localStorage.getItem('chk') || '{}'); let c = 0;
+    document.getElementById('cGrid').innerHTML = chkList.map((t, i) => { if (s[i]) c++; return '<div class="item ' + (s[i] ? 'done' : '') + '" onclick="window.tChk(' + i + ')">' + (s[i] ? '✓ ' : '☐ ') + t + '</div>'; }).join('');
+    document.getElementById('cCount').textContent = c + '/' + chkList.length;
 }
-const items = [
-{ id: '1', t: 'Паспорт без обложки', n: 'Обязателен для входа' },
-{ id: '2', t: '2–3 черные гелевые ручки', n: 'Проверенные заранее' },
-{ id: '3', t: 'Вода без газа и перекус', n: 'Прозрачная бутылка без этикетки' },
-{ id: '4', t: 'Лекарства (при необходимости)', n: 'Со справкой от врача' },
-{ id: '5', t: 'Обычные наручные часы', n: 'Без смарт-функций' },
-{ id: '6', t: 'Оставить телефон дома / в штабе', n: 'В аудитории запрещен' }
-];
-function renderChecks() {
-const st = JSON.parse(localStorage.getItem('rf_chk') || '{}');
-let c = 0;
-document.getElementById('checklistGrid').innerHTML = items.map(function(it) {
-const ok = Boolean(st[it.id]); if (ok) c++;
-return '✓' + it.t + '' + it.n + '';
-}).join('');
-document.getElementById('checkCounter').textContent = c + ' / ' + items.length + ' готово';
-document.querySelectorAll('.check-item').forEach(function(el) {
-el.onclick = function() {
-const id = el.getAttribute('data-id');
-st[id] = !st[id];
-localStorage.setItem('rf_chk', JSON.stringify(st));
-renderChecks();
-};
-});
-}
-const books = [
-{ t: '«Капитанская дочка» — А. С. Пушкин', d: 'Честь, долг, милосердие, нравственный выбор, семья.' },
-{ t: '«Судьба человека» — М. А. Шолохов', d: 'Война, сила духа, гуманизм, сострадание, ответственность.' },
-{ t: '«Война и мир» — Л. Н. Толстой', d: 'Смысл жизни, патриотизм, семья, духовные искания, природа.' },
-{ t: '«Преступление и наказание» — Ф. М. Достоевский', d: 'Совесть, раскаяние, цена ошибки, гордыня, самопожертвование.' }
-];
-document.getElementById('booksGrid').innerHTML = books.map(function(b) {
-return '' + b.t + '' + b.d + '';
-}).join('');
-const crits = [
-'Т1 (Обязательно): Объем от 250 слов (рекомендуется 350+).',
-'Т2 (Обязательно): Самостоятельность написания работы.',
-'К1 (Обязательно): Соответствие выбранной теме.',
-'К2 (Обязательно): Аргументация с опорой на литературное произведение.',
-'К3–К5 (Доп., нужен зачет хотя бы по 1): Композиция, качество речи, грамотность (до 5 ошибок на 100 слов).'
-];
-document.getElementById('criteriaList').innerHTML = crits.map(function(c) {
-return '' + c + '';
-}).join('');
-const tzSel = document.getElementById('tzSelect');
-const urlTz = new URLSearchParams(location.search).get('tz');
-if (urlTz) localStorage.setItem('rf_tz', urlTz);
-tzSel.value = localStorage.getItem('rf_tz') || '4';
-tzSel.onchange = function() { localStorage.setItem('rf_tz', tzSel.value); tick(); };
-const thSel = document.getElementById('themeSelect');
-thSel.value = localStorage.getItem('rf_th') || 'winter';
-document.documentElement.setAttribute('data-theme', thSel.value);
-thSel.onchange = function() { localStorage.setItem('rf_th', thSel.value); document.documentElement.setAttribute('data-theme', thSel.value); };
-document.querySelectorAll('.nav-btn').forEach(function(b) {
-b.onclick = function() {
-document.querySelectorAll('.nav-btn').forEach(function(x) { x.classList.remove('active'); });
-document.querySelectorAll('.sec-view').forEach(function(x) { x.classList.add('hidden'); });
-b.classList.add('active');
-document.getElementById(b.getAttribute('data-sec')).classList.remove('hidden');
-};
-});
-document.getElementById('shareBtn').onclick = function() {
-const u = new URL(location.href); u.searchParams.set('tz', tzSel.value);
-navigator.clipboard.writeText(u.toString());
-alert('Ссылка для вашего региона скопирована!');
-};
-const topics = ['Какие поступки заслуживают уважения?', 'Почему важно уметь прощать?', 'Роль семьи в становлении личности', 'Как прогресс влияет на человека?'];
-document.getElementById('rndTopicBtn').onclick = function() {
-document.getElementById('topicInput').value = topics.at(Math.floor(Math.random() * topics.length));
-};
-const draftArea = document.getElementById('draftArea');
-draftArea.oninput = function() {
-const w = draftArea.value.trim().split(/\s+/).filter(Boolean).length;
-document.getElementById('wordBadge').textContent = 'Слов: ' + w + ' / 250 минимум';
-};
-document.getElementById('checkEssayBtn').onclick = function() {
-const txt = draftArea.value.trim();
-const w = txt.split(/\s+/).filter(Boolean).length;
-const hasBook = /(пушкин|толстой|достоевский|шолохов|булгаков|роман|повесть|рассказ|произведен|герой|«)/i.test(txt);
-const paras = txt.split(/\n+/).filter(function(p) { return p.trim().length > 10; }).length;
-const res = document.getElementById('essayResult');
-res.classList.remove('hidden');
-res.innerHTML = 'Результат: Слов: ' + w + ' (' + (w >= 250 ? 'Т1: ЗАЧЕТ' : 'Т1: НЕЗАЧЕТ') + ') • Литература (К2): ' + (hasBook ? 'ЗАЧЕТ' : 'НЕЗАЧЕТ') + ' • Абзацев (К3): ' + paras;
-};
-const modal = document.getElementById('adminModal');
-document.getElementById('openAdminBtn').onclick = function() { modal.classList.remove('hidden'); };
-document.getElementById('closeAdminBtn').onclick = function() { modal.classList.add('hidden'); };
-document.getElementById('loginBtn').onclick = function() {
-if (document.getElementById('passInput').value === (localStorage.getItem('rf_pass') || 'Neo-DBF')) {
-document.getElementById('adminLogin').classList.add('hidden');
-document.getElementById('adminBody').classList.remove('hidden');
-} else { alert('Неверный пароль'); }
-};
-document.getElementById('resetPassBtn').onclick = function() {
-if ((prompt('Введите почту автора:') || '').trim().toLowerCase() === 'borisov.danil678@gmail.com') {
-localStorage.removeItem('rf_pass'); alert('Пароль сброшен на Neo-DBF');
-}
-};
-document.getElementById('saveAlert').onclick = function() { localStorage.setItem('rf_alert', document.getElementById('alertInput').value); applyAlert(); };
-document.getElementById('delAlert').onclick = function() { localStorage.removeItem('rf_alert'); applyAlert(); };
-document.getElementById('saveDt').onclick = function() {
-const c = JSON.parse(localStorage.getItem('rf_custom_dt') || '{}');
-c[document.getElementById('stageSel').value] = document.getElementById('customDt').value;
-localStorage.setItem('rf_custom_dt', JSON.stringify(c)); tick();
-};
-document.getElementById('resetDt').onclick = function() { localStorage.removeItem('rf_custom_dt'); tick(); };
-document.getElementById('testExamBtn').onclick = function() { testMode = !testMode; testStart = Date.now(); modal.classList.add('hidden'); tick(); };
-document.getElementById('savePass').onclick = function() { localStorage.setItem('rf_pass', document.getElementById('newPass').value); alert('Пароль изменен'); };
-function applyAlert() {
-const a = localStorage.getItem('rf_alert');
-const el = document.getElementById('globalAlert');
-if (a) { el.textContent = a; el.classList.remove('hidden'); } else { el.classList.add('hidden'); }
-}
-const v = Number(localStorage.getItem('rf_v') || 0) + 1;
-localStorage.setItem('rf_v', v);
-document.getElementById('localVisits').textContent = v;
-const stList = buildStages();
-const next = stList.findIndex(function(s) { return (s.ms + EXAM_MS) > Date.now(); });
-if (next !== -1) stageIdx = next;
-applyAlert();
-renderChecks();
-tick();
-setInterval(tick, 1000);
-})();
+window.tChk = i => { const s = JSON.parse(localStorage.getItem('chk') || '{}'); s[i] = !s[i]; localStorage.setItem('chk', JSON.stringify(s)); rChk(); };
+document.getElementById('bGrid').innerHTML = ['«Капитанская дочка» — честь, долг, выбор', '«Судьба человека» — война, гуманизм, стойкость', '«Война и мир» — смысл жизни, семья, патриотизм', '«Преступление и наказание» — совесть, раскаяние'].map(b => '<div class="item">' + b + '</div>').join('');
+document.getElementById('crList').innerHTML = ['Т1: Объем от 250 слов (рек. 350+)', 'Т2: Самостоятельность работы', 'К1: Соответствие теме (обязательно)', 'К2: Литературный аргумент (обязательно)', 'К3–К5: Композиция, речь, грамотность (нужен зачет хотя бы по 1)'].map(c => '<div class="item">' + c + '</div>').join('');
+const tz = document.getElementById('tz'); tz.value = new URLSearchParams(location.search).get('tz') || localStorage.getItem('tz') || '4';
+tz.onchange = () => { localStorage.setItem('tz', tz.value); tick(); };
+const th = document.getElementById('th'); th.value = localStorage.getItem('th') || 'winter'; document.documentElement.setAttribute('data-theme', th.value);
+th.onchange = () => { localStorage.setItem('th', th.value); document.documentElement.setAttribute('data-theme', th.value); };
+document.querySelectorAll('.nav').forEach(b => b.onclick = () => { document.querySelectorAll('.nav').forEach(x => x.classList.remove('active')); document.querySelectorAll('.view').forEach(x => x.classList.add('hidden')); b.classList.add('active'); document.getElementById(b.getAttribute('data-v')).classList.remove('hidden'); });
+document.getElementById('shareBtn').onclick = () => { const u = new URL(location.href); u.searchParams.set('tz', tz.value); navigator.clipboard.writeText(u.toString()); alert('Ссылка скопирована!'); };
+document.getElementById('rndTop').onclick = () => { const t = ['Какие поступки заслуживают уважения?', 'Почему важно уметь прощать?', 'Роль семьи в жизни человека']; document.getElementById('topInp').value = t.at(Math.floor(Math.random()*t.length)); };
+document.getElementById('txtArea').oninput = e => { document.getElementById('wCnt').textContent = 'Слов: ' + e.target.value.trim().split(/\s+/).filter(Boolean).length + ' / 250'; };
+document.getElementById('chkBtn').onclick = () => { const v = document.getElementById('txtArea').value.trim(), w = v.split(/\s+/).filter(Boolean).length, b = /(пушкин|толстой|достоевский|шолохов|роман|повесть|рассказ|герой|«)/i.test(v), r = document.getElementById('resBox'); r.classList.remove('hidden'); r.textContent = 'Слов: ' + w + (w>=250?' (Т1: ЗАЧЕТ)':' (Т1: НЕЗАЧЕТ)') + ' • Аргумент К2: ' + (b?'ЗАЧЕТ':'НЕЗАЧЕТ'); };
+const mod = document.getElementById('admModal');
+document.getElementById('admOpen').onclick = () => mod.classList.remove('hidden');
+document.getElementById('admClose').onclick = () => mod.classList.add('hidden');
+document.getElementById('pBtn').onclick = () => { if (document.getElementById('pInp').value === (localStorage.getItem('pass') || 'Neo-DBF')) { document.getElementById('admAuth').classList.add('hidden'); document.getElementById('admBody').classList.remove('hidden'); } else alert('Неверный пароль'); };
+document.getElementById('pReset').onclick = () => { if ((prompt('Почта автора:')||'').trim().toLowerCase() === 'borisov.danil678@gmail.com') { localStorage.removeItem('pass'); alert('Сброшен на Neo-DBF'); } };
+document.getElementById('alSave').onclick = () => { localStorage.setItem('al', document.getElementById('alInp').value); rAl(); };
+document.getElementById('alDel').onclick = () => { localStorage.removeItem('al'); rAl(); };
+document.getElementById('dtSave').onclick = () => { const c = JSON.parse(localStorage.getItem('cdt') || '{}'); c[document.getElementById('stSel').value] = document.getElementById('dtInp').value; localStorage.setItem('cdt', JSON.stringify(c)); tick(); };
+document.getElementById('dtAuto').onclick = () => { localStorage.removeItem('cdt'); tick(); };
+document.getElementById('tExam').onclick = () => { tMode = !tMode; tStart = Date.now(); mod.classList.add('hidden'); tick(); };
+document.getElementById('sPass').onclick = () => { localStorage.setItem('pass', document.getElementById('nPass').value); alert('Сохранено'); };
+function rAl() { const a = localStorage.getItem('al'), el = document.getElementById('alertBox'); if (a) { el.textContent = a; el.classList.remove('hidden'); } else el.classList.add('hidden'); }
+const vc = Number(localStorage.getItem('vc') || 0) + 1; localStorage.setItem('vc', vc); document.getElementById('visCnt').textContent = vc;
+const nx = stages().findIndex(s => (s.ms + EMS) > Date.now()); if (nx !== -1) sIdx = nx;
+rAl(); rChk(); tick(); setInterval(tick, 1000);
     </script>
 </body>
 </html>
