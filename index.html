@@ -2707,6 +2707,177 @@ setTimeout(applyModules, 300);
     showSubjMotiv();
 })();
 </script>
+    <script>
+(function() {
+    const mCard = document.getElementById('mCard');
+    const admBody = document.getElementById('admBody');
+    if (!mCard) return;
+
+    // База праздников и дней ЕГЭ (ключ: ММ-ДД)
+    const SPECIAL_DAYS = {
+        '12-01': {
+            icon: '🌙',
+            title: 'Канун Итогового сочинения!',
+            text: 'Уже завтра в 10:00 старт! Проверь паспорт и черные гелевые ручки, отложи конспекты и хорошо выспись — ты готов на 100%!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(99,102,241,0.32), transparent 50%), radial-gradient(circle at 80% 80%, rgba(56,189,248,0.28), transparent 50%), linear-gradient(180deg, #050816, #0c142e)'
+        },
+        '12-02': {
+            icon: '✍️',
+            title: 'Сегодня день Итогового сочинения!',
+            text: 'Ни пуха ни пера! Пусть попадется идеальная тема, аргументы вспомнятся сами, а слов будет с запасом (350+). Зачет уже в кармане!',
+            bg: 'radial-gradient(circle at 20% 15%, rgba(52,211,153,0.35), transparent 50%), radial-gradient(circle at 85% 80%, rgba(250,204,21,0.22), transparent 50%), linear-gradient(180deg, #04120e, #0a1f1c)'
+        },
+        '12-31': {
+            icon: '🎄',
+            title: 'С наступающим Новым годом!',
+            text: 'Пусть в новом году все варианты КИМов будут легкими, на пробниках приходят заветные сотки, а мечты о поступлении сбываются!',
+            bg: 'radial-gradient(circle at 15% 15%, rgba(250,204,21,0.3), transparent 45%), radial-gradient(circle at 85% 75%, rgba(239,68,68,0.28), transparent 50%), linear-gradient(180deg, #0b091c, #18102b)'
+        },
+        '01-01': {
+            icon: '🥂',
+            title: 'С Новым годом, выпускник!',
+            text: 'Новый год — год твоих главных побед и поступления в вуз мечты! Отдохни на каникулах и зарядись энергией!',
+            bg: 'radial-gradient(circle at 15% 15%, rgba(250,204,21,0.32), transparent 45%), radial-gradient(circle at 85% 75%, rgba(56,189,248,0.3), transparent 50%), linear-gradient(180deg, #070b1e, #111836)'
+        },
+        '02-14': {
+            icon: '💖',
+            title: 'С Днем всех влюбленных!',
+            text: 'Пусть твоя любовь к выбранным предметам и вузу мечты будет взаимной, а эксперты ЕГЭ влюбятся в твою вторую часть!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(244,114,182,0.36), transparent 50%), radial-gradient(circle at 80% 80%, rgba(168,85,247,0.3), transparent 50%), linear-gradient(180deg, #160718, #240c29)'
+        },
+        '02-23': {
+            icon: '🛡️',
+            title: 'С 23 Февраля!',
+            text: 'Железной выдержки, стальных нервов и уверенности на всех предстоящих испытаниях! Любой экзамен будет взят!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(34,197,94,0.28), transparent 50%), radial-gradient(circle at 80% 80%, rgba(56,189,248,0.25), transparent 50%), linear-gradient(180deg, #06120c, #0d1f18)'
+        },
+        '03-08': {
+            icon: '🌷',
+            title: 'С Международным женским днем 8 Марта!',
+            text: 'Весеннего настроения, вдохновения, море улыбок и самых легких вариантов на экзаменах!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(244,114,182,0.35), transparent 50%), radial-gradient(circle at 80% 70%, rgba(251,191,36,0.25), transparent 50%), linear-gradient(180deg, #17091a, #261029)'
+        },
+        '05-24': {
+            icon: '⚗️',
+            title: 'Сегодня ЕГЭ по Истории, Химии и Литературе!',
+            text: 'Главное — не перепутать Петра I с Петром III, не лить воду в кислоту и не придумывать лишний дуб у Толстого! Удачи!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(168,85,247,0.35), transparent 50%), radial-gradient(circle at 80% 80%, rgba(56,189,248,0.25), transparent 50%), linear-gradient(180deg, #0e071c, #190e30)'
+        },
+        '05-28': {
+            icon: '✒️',
+            title: 'Сегодня ЕГЭ по Русскому языку!',
+            text: 'Помни: «в течение» дня пишется с Е, ударение в слове «звони́т» на последний слог, а твои 90+ баллов уже ждут тебя!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(56,189,248,0.36), transparent 50%), radial-gradient(circle at 80% 80%, rgba(99,102,241,0.3), transparent 50%), linear-gradient(180deg, #060d21, #0d193b)'
+        },
+        '06-01': {
+            icon: '☀️',
+            title: 'С началом лета и ЕГЭ по Математике!',
+            text: 'Поздравляем с 1 июня! Сегодня профиль и база: не забудь про ОДЗ, проверь знаки в производных — и пусть лето начнется с победы!',
+            bg: 'radial-gradient(circle at 20% 15%, rgba(250,204,21,0.32), transparent 50%), radial-gradient(circle at 80% 80%, rgba(45,212,191,0.32), transparent 50%), linear-gradient(180deg, #07171a, #0e292b)'
+        },
+        '06-04': {
+            icon: '⚡',
+            title: 'Сегодня ЕГЭ по Обществознанию и Физике!',
+            text: 'Пусть закон сохранения энергии превратит твою подготовку в сотку баллов, а признаки государства вспомнятся с первой секунды!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(59,130,246,0.35), transparent 50%), radial-gradient(circle at 80% 80%, rgba(249,115,22,0.25), transparent 50%), linear-gradient(180deg, #070e21, #131933)'
+        },
+        '06-08': {
+            icon: '🐍',
+            title: 'Сегодня ЕГЭ по Информатике (КЕГЭ)!',
+            text: 'ЕГЭ по информатике? Главное — не взять с собой реального питона! Пусть циклы не уходят в бесконечность, а 27-я задача решается с полпинка!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(34,197,94,0.36), transparent 50%), radial-gradient(circle at 80% 80%, rgba(16,185,129,0.25), transparent 50%), linear-gradient(180deg, #031209, #072112)'
+        },
+        '06-11': {
+            icon: '🧬',
+            title: 'Сегодня ЕГЭ по Биологии, Географии и Иностранному языку!',
+            text: 'Митохондрия — энергетическая станция клетки, а ты — главная звезда этого экзамена! You are going to nail it!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(45,212,191,0.35), transparent 50%), radial-gradient(circle at 80% 80%, rgba(168,85,247,0.25), transparent 50%), linear-gradient(180deg, #051417, #0c2429)'
+        },
+        '09-01': {
+            icon: '🔔',
+            title: 'С Днем знаний, 11-классник!',
+            text: 'Финишная прямая школьного пути открыта! Впереди крутой год, итоговое сочинение и ЕГЭ — всё обязательно получится!',
+            bg: 'radial-gradient(circle at 20% 20%, rgba(251,191,36,0.32), transparent 50%), radial-gradient(circle at 80% 80%, rgba(56,189,248,0.28), transparent 50%), linear-gradient(180deg, #120e07, #1f190d)'
+        }
+    };
+
+    // Создаем карточку поздравления над главным таймером
+    const holCard = document.createElement('div');
+    holCard.id = 'holidayBannerCard';
+    holCard.className = 'card hidden';
+    holCard.style.cssText = 'margin-bottom:14px;padding:16px 20px;border-color:var(--cyan);text-align:left;position:relative;';
+    mCard.parentNode.insertBefore(holCard, mCard);
+
+    function getTodayKey() {
+        const d = new Date();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return mm + '-' + dd;
+    }
+
+    function applyHoliday(customKey) {
+        const key = customKey || getTodayKey();
+        const ev = Reflect.get(SPECIAL_DAYS, key);
+
+        if (!ev) {
+            holCard.classList.add('hidden');
+            document.body.style.backgroundImage = '';
+            return;
+        }
+
+        holCard.classList.remove('hidden');
+        holCard.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">' +
+                '<div style="display:flex;gap:12px;align-items:flex-start;">' +
+                    '<div style="font-size:28px;line-height:1;">' + ev.icon + '</div>' +
+                    '<div>' +
+                        '<div style="font-weight:800;font-size:15px;color:var(--cyan);margin-bottom:4px;">' + ev.title + '</div>' +
+                        '<div style="font-size:13px;line-height:1.45;color:var(--text);">' + ev.text + '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<button id="resetHolBgBtn" title="Вернуть обычный фон" style="padding:4px 8px;font-size:11px;white-space:nowrap;">Обычный фон</button>' +
+            '</div>';
+
+        document.body.style.backgroundImage = ev.bg;
+
+        document.getElementById('resetHolBgBtn').onclick = function() {
+            document.body.style.backgroundImage = '';
+            this.textContent = 'Фон сброшен';
+        };
+    }
+
+    // Добавляем в Админ-панель предпросмотр любого праздника/дня ЕГЭ
+    if (admBody) {
+        const testHolDiv = document.createElement('div');
+        testHolDiv.innerHTML =
+            '<hr style="margin:14px 0;border-color:var(--border);">' +
+            '<h4 style="margin-bottom:6px;">🎉 Предпросмотр праздников и дней ЕГЭ</h4>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<select id="holPreviewSel" style="flex:1;min-width:190px;">' +
+                    '<option value="">Текущая дата (Авто)</option>' +
+                    '<option value="12-01">1 декабря — Канун Итогового сочинения</option>' +
+                    '<option value="12-02">2 декабря — День Итогового сочинения</option>' +
+                    '<option value="12-31">31 декабря — Новый год</option>' +
+                    '<option value="02-14">14 февраля — День всех влюбленных</option>' +
+                    '<option value="02-23">23 февраля — День защитника Отечества</option>' +
+                    '<option value="03-08">8 марта — Международный женский день</option>' +
+                    '<option value="05-24">24 мая — ЕГЭ (История, Химия, Литература)</option>' +
+                    '<option value="05-28">28 мая — ЕГЭ по Русскому языку</option>' +
+                    '<option value="06-01">1 июня — Начало лета + ЕГЭ Математика</option>' +
+                                '<option value="06-04">4 июня — ЕГЭ (Обществознание, Физика)</option>' +
+                    '<option value="06-08">8 июня — ЕГЭ по Информатике (про питона!)</option>' +
+                    '<option value="06-11">11 июня — ЕГЭ (Биология, География, Ин.яз)</option>' +
+                    '<option value="09-01">1 сентября — День знаний</option>' +
+                '</select>' +
+            '</div>';
+        admBody.appendChild(testHolDiv);
+                document.getElementById('holPreviewSel').onchange = function() {
+            applyHoliday(this.value || null);
+        };
+    }
+
+    applyHoliday(null);
+})();
+</script>
 </body>
 </html>
-
