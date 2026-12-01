@@ -696,5 +696,152 @@ setInterval(tick, 1000);
     }
 })();
 </script>
+    <script>
+(function() {
+    // 1. РАСШИРЕННЫЙ БАНК АРГУМЕНТОВ + УМНЫЙ ПОИСК ПО ПРОБЛЕМЕ
+    const vBooks = document.getElementById('vBooks');
+    if (vBooks) {
+        const db = Array.of(
+            { t: '«Капитанская дочка» — А. С. Пушкин', tags: 'честь долг выбор предательство верность милосердие семья воспитание', d: 'Петр Гринев сохраняет офицерскую честь и верность присяге перед лицом смерти; Швабрин предает ради выгоды.' },
+            { t: '«Судьба человека» — М. А. Шолохов', tags: 'война сила духа гуманизм сострадание семья ответственность героизм', d: 'Андрей Соколов проходит плен, теряет семью, но находит силы усыновить сироту Ванюшу.' },
+            { t: '«Война и мир» — Л. Н. Толстой', tags: 'смысл жизни патриотизм семья природа духовный поиск любовь дружба', d: 'Путь исканий Андрея Болконского и Пьера Безухова, семейные ценности Ростовых и Болконских.' },
+            { t: '«Преступление и наказание» — Ф. М. Достоевский', tags: 'совесть раскаяние ошибка гордыня самопожертвование любовь гуманизм', d: 'Крах теории Раскольникова о «праве на кровь» и его нравственное возрождение благодаря Соне Мармеладовой.' },
+            { t: '«Мастер и Маргарита» — М. А. Булгаков', tags: 'творчество искусство трусость любовь добро зло выбор', d: 'Понтий Пилат проявляет малодушие и предает невиновного; Маргарита жертвует всем ради любви.' },
+            { t: '«451 градус по Фаренгейту» — Рэй Брэдбери', tags: 'книги культура прогресс технологии общество одиночество свобода', d: 'Общество потребления сжигает книги, теряя способность мыслить и чувствовать; Гай Монтэг выбирает путь сохранения знаний.' },
+            { t: '«Юшка» — А. П. Платонов', tags: 'милосердие доброта сострадание жестокость общество помощь', d: 'Юшка всю жизнь терпит насмешки людей, но тайно копит деньги на обучение девочки-сироты.' },
+            { t: '«Телеграмма» — К. Г. Паустовский', tags: 'родители дети семья равнодушие память раскаяние время', d: 'Настя погружена в столичную суету и приезжает к одинокой матери Катерине Петровне слишком поздно.' }
+        );
+
+        const card = vBooks.querySelector('.card');
+        card.innerHTML =
+            '<h3 style="margin-bottom:8px;">Умный подборщик аргументов (К2)</h3>' +
+            '<input id="bookSearch" placeholder="Введите проблему (например: война, семья, выбор, любовь, прогресс)..." style="margin-bottom:12px;">' +
+            '<div class="grid2" id="smartBooksGrid"></div>';
+
+        const grid = document.getElementById('smartBooksGrid');
+        function renderBooks(q) {
+            const query = (q || '').trim().toLowerCase();
+            const filtered = db.filter(function(item) {
+                return !query || item.t.toLowerCase().includes(query) || item.tags.includes(query) || item.d.toLowerCase().includes(query);
+            });
+            grid.innerHTML = filtered.length ? filtered.map(function(b) {
+                return '<div class="item" style="cursor:default;">' +
+                    '<strong style="color:var(--cyan);display:block;margin-bottom:4px;">' + b.t + '</strong>' +
+                    '<span style="font-size:13px;color:var(--muted);">' + b.d + '</span>' +
+                '</div>';
+            }).join('') : '<div style="color:var(--muted);">По этому запросу книг не найдено. Попробуйте: честь, война, семья, совесть.</div>';
+        }
+        document.getElementById('bookSearch').oninput = function(e) { renderBooks(e.target.value); };
+        renderBooks('');
+    }
+
+    // 2. БОЕВОЙ СИМУЛЯТОР ЭКЗАМЕНА + ЛИЧНЫЙ ТРЕКЕР ПРОГРЕССА + ОТЧЕТ
+    const vDraft = document.getElementById('vDraft');
+    const txtArea = document.getElementById('txtArea');
+    const topInp = document.getElementById('topInp');
+    if (vDraft && txtArea) {
+        const draftCard = vDraft.querySelector('.card');
+        const simBar = document.createElement('div');
+        simBar.style.cssText = 'background:var(--inner);border:1px solid var(--border);padding:12px;border-radius:14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+        simBar.innerHTML =
+            '<div><strong style="color:var(--cyan);">Боевой симулятор пробника</strong><div id="simTimerTxt" style="font-size:12px;color:var(--muted);">Таймер 3 ч 55 мин • В режиме экзамена подсказки скрыты</div></div>' +
+            '<div style="display:flex;gap:6px;">' +
+                '<button id="startSimBtn" class="primary">Начать пробник</button>' +
+                '<button id="finishSimBtn" class="hidden">Сдать работу и скачать отчет</button>' +
+            '</div>';
+        draftCard.insertBefore(simBar, draftCard.children.item(1));
+
+        // Панель личного прогресса ученика
+        const statCard = document.createElement('div');
+        statCard.className = 'card';
+        statCard.style.cssText = 'margin-top:14px;text-align:left;';
+        statCard.innerHTML =
+            '<h3 style="margin-bottom:8px;">Личный трекер подготовки</h3>' +
+            '<div id="progressStats" style="font-size:14px;color:var(--muted);"></div>';
+        vDraft.appendChild(statCard);
+
+        function updateStats(addRun, wordsCount, passed) {
+            const st = JSON.parse(localStorage.getItem('rf_user_stats') || '{"runs":0,"passed":0,"maxWords":0}');
+            if (addRun) {
+                st.runs += 1;
+                if (passed) st.passed += 1;
+                if (wordsCount > st.maxWords) st.maxWords = wordsCount;
+                localStorage.setItem('rf_user_stats', JSON.stringify(st));
+            }
+            const readiness = Math.min(100, st.runs * 20 + st.passed * 25);
+            document.getElementById('progressStats').innerHTML =
+                'Написано пробников: <strong style="color:var(--text);">' + st.runs + '</strong> • ' +
+                'Получено «зачетов»: <strong style="color:var(--emerald);">' + st.passed + '</strong> • ' +
+                'Рекорд слов: <strong style="color:var(--cyan);">' + st.maxWords + '</strong> • ' +
+                'Готовность: <strong style="color:var(--cyan);">' + readiness + '%</strong>';
+        }
+        updateStats(false);
+
+        let simInterval = null;
+        let simEnd = 0;
+        const startBtn = document.getElementById('startSimBtn');
+        const finishBtn = document.getElementById('finishSimBtn');
+        const simTxt = document.getElementById('simTimerTxt');
+
+        startBtn.onclick = function() {
+            if (!confirm('Запустить боевой режим на 3 часа 55 минут? Вкладки с аргументами и критериями будут заблокированы до сдачи работы.')) return;
+            simEnd = Date.now() + 14100000;
+            startBtn.classList.add('hidden');
+            finishBtn.classList.remove('hidden');
+
+            // Блокируем вкладки подсказок
+            document.querySelectorAll('.nav').forEach(function(b) {
+                if (b.getAttribute('data-v') !== 'vDraft') b.disabled = true;
+            });
+
+            simInterval = setInterval(function() {
+                const rem = simEnd - Date.now();
+                if (rem <= 0) {
+                    clearInterval(simInterval);
+                    simTxt.textContent = 'Время вышло! Нажмите «Сдать работу».';
+                    return;
+                }
+                const h = Math.floor(rem / 3600000);
+                const m = Math.floor((rem / 60000) % 60);
+                const s = Math.floor((rem / 1000) % 60);
+                simTxt.innerHTML = 'Идет экзамен • Осталось: <strong style="color:var(--emerald);">' + h + ' ч ' + m + ' мин ' + s + ' сек</strong> (шпаргалки заблокированы)';
+            }, 1000);
+        };
+
+        finishBtn.onclick = function() {
+            clearInterval(simInterval);
+            startBtn.classList.remove('hidden');
+            finishBtn.classList.add('hidden');
+            document.querySelectorAll('.nav').forEach(function(b) { b.disabled = false; });
+            simTxt.textContent = 'Работа сдана! Отчет сформирован и сохранен в статистику.';
+
+            const text = txtArea.value.trim();
+            const topic = topInp ? topInp.value.trim() : 'Без темы';
+            const words = text.split(/\s+/).filter(Boolean).length;
+            const hasLit = /(пушкин|толстой|достоевский|шолохов|булгаков|брэдбери|платонов|паустовский|роман|повесть|рассказ|герой|«)/i.test(text);
+            const isPass = words >= 250 && hasLit;
+
+            updateStats(true, words, isPass);
+
+            // Генерируем и скачиваем файл-отчет для учителя/портфолио
+            const report =
+                'ОТЧЕТ О ПРОХОЖДЕНИИ ТРЕНАЖЕРА ИТОГОВОГО СОЧИНЕНИЯ\n' +
+                'Платформа: Итоговое сочинение • РФ (Автор: Борисов Данил Дмитриевич / Neo-DBF)\n' +
+                'Дата: ' + new Date().toLocaleString('ru-RU') + '\n' +
+                'Тема: ' + (topic || 'Не указана') + '\n' +
+                'Объем работы: ' + words + ' слов (' + (words >= 250 ? 'Т1: ЗАЧЕТ' : 'Т1: НЕЗАЧЕТ') + ')\n' +
+                'Литературная аргументация (К2): ' + (hasLit ? 'ЗАЧЕТ' : 'НЕЗАЧЕТ') + '\n' +
+                'Предварительный итог: ' + (isPass ? 'ЗАЧЕТ' : 'ТРЕБУЕТСЯ ДОРАБОТКА') + '\n' +
+                '--------------------------------------------------\n\n' + text;
+
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'otchet-sochinenie-' + words + '-slov.txt';
+            link.click();
+        };
+    }
+})();
+</script>
 </body>
 </html>
