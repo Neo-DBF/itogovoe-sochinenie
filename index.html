@@ -9706,5 +9706,40 @@ button.primary {
     if (searchInp) searchInp.dispatchEvent(new Event('input'));
 })();
 </script>
+    <script>
+(function() {
+    function forceShowCleanBlock(targetId) {
+        const modal = document.getElementById('cleanShelvesModal');
+        if (modal) modal.classList.add('hidden');
+        document.querySelectorAll('.view, .custom-view').forEach(function(v) {
+            v.classList.add('hidden');
+        });
+        const vEge = document.getElementById('vEge');
+        if (vEge) vEge.classList.add('hidden');
+
+        const target = document.getElementById(targetId);
+        if (target) {
+            target.classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+    }
+
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const txt = btn.textContent.trim();
+
+        if (txt.includes('Калькулятор баллов и цели')) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            forceShowCleanBlock('vEgeCleanCalc');
+        } else if (txt.includes('Сумма баллов + ИД')) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            forceShowCleanBlock('vEgeCleanSum');
+        }
+    }, true);
+})();
+</script>
 </body>
 </html>
