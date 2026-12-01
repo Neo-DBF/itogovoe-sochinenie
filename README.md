@@ -1,8 +1,9 @@
 # ❄️ Итоговое сочинение • РФ (Таймер и образовательная платформа)
 
-[![Live Demo](https://shields.io)](https://github.io)
-[![PWA Ready](https://shields.io)](https://github.io)
-
+Вечно актуальная ссылка: (Только на GitHub!)!
+------------------------------------------------------------------
+https://neo-dbf.github.io/itogovoe-sochinenie/
+-------------------------------------------------------------------------------------------------------------------
 Интерактивное веб-приложение и тренажер для выпускников 11 класса, созданное для подготовки и отслеживания времени до начала **Итогового сочинения** во всех часовых поясах России (от Калининграда `UTC+2` до Камчатки `UTC+12`, по умолчанию — **Удмуртская Республика, `UTC+4`**).
 
 ---
@@ -27,9 +28,9 @@
 ---
 
 ### 🛠 Стек и архитектура
-* **Frontend:** HTML5, CSS3 (Glassmorphism, CSS Variables, Responsive Grid), Vanilla JavaScript (ES6+).
-* **Web APIs:** `LocalStorage`, `Web Audio API`, `Service Worker API` (Network-First кэширование), `CounterAPI`.
-* **Разработка:** спроектировано и реализовано с применением современных инструментов
+* **Frontend:** HTML5, CSS3 (Glassmorphism, CSS Variables, Responsive Grid), JavaScript .
+* **Web APIs:** `LocalStorage`, `Web Audio API`, `Service Worker API` , `CounterAPI`.
+* **Разработка:** спроектировано и реализовано с применением современных инструментов за 10 часов
 * 
 
 ---
