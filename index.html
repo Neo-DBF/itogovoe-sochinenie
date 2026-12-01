@@ -2290,6 +2290,139 @@ setTimeout(applyModules, 300);
     });
 })();
 </script>
+    <script>
+(function() {
+    // 1. Обработка входящих параметров из публичной ссылки (?msg=...&th=...&mode=...)
+    const params = new URLSearchParams(window.location.search);
+    const urlMsg = params.get('msg');
+    const urlTh = params.get('th');
+    const urlMode = params.get('mode');
+
+    if (urlMsg) {
+        const alBox = document.getElementById('alertBox');
+        if (alBox) {
+            alBox.textContent = urlMsg;
+            alBox.classList.remove('hidden');
+        }
+    }
+    if (urlTh) {
+        document.documentElement.setAttribute('data-theme', urlTh);
+        const thSel = document.getElementById('th');
+        if (thSel) thSel.value = urlTh;
+    }
+
+    const admBody = document.getElementById('admBody');
+    const admModal = document.getElementById('admModal');
+    if (!admBody || !admModal) return;
+
+    // 2. Добавляем интерфейс UltraAdmin SaaS Console
+    const saasSec = document.createElement('div');
+    saasSec.innerHTML =
+        '<hr style="margin:14px 0;border-color:var(--border);">' +
+        '<h3 style="color:#facc15;margin-bottom:8px;">👑 UltraAdmin SaaS Console</h3>' +
+
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:10px;border-radius:12px;margin-bottom:10px;">' +
+            '<div style="font-size:13px;font-weight:700;margin-bottom:6px;">1. Менеджер пресетов (Сценарии в 1 клик)</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button id="presetExamBtn" class="primary" style="font-size:12px;">⚔️ Боевой день ИС</button>' +
+                '<button id="presetEgeBtn" style="font-size:12px;">🎓 Режим ЕГЭ 2027</button>' +
+                '<button id="presetFullBtn" style="font-size:12px;">✨ Показать все модули</button>' +
+            '</div>' +
+        '</div>' +
+
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:10px;border-radius:12px;margin-bottom:10px;">' +
+            '<div style="font-size:13px;font-weight:700;margin-bottom:4px;">2. Генератор ссылки для одноклассников (URL-Config)</div>' +
+            '<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Любой, кто откроет эту ссылку, увидит ваше объявление и тему на своем телефоне:</div>' +
+            '<input id="shareMsgInp" placeholder="Объявление для класса (например: Сбор в 08:45 у входа!)" style="margin-bottom:6px;">' +
+            '<select id="shareThemeSel" style="width:100%;margin-bottom:6px;">' +
+                '<option value="winter">Тема: Зимняя ночь</option>' +
+                '<option value="aurora">Тема: Ночное сияние</option>' +
+                '<option value="spring">Тема: Весеннее утро</option>' +
+                '<option value="minimal">Тема: Строгий минимализм</option>' +
+            '</select>' +
+            '<button id="makeShareUrlBtn" class="primary">Скопировать персональную ссылку</button>' +
+        '</div>' +
+
+        '<div style="background:var(--inner);border:1px solid var(--border);padding:10px;border-radius:12px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+                '<span style="font-size:12px;color:var(--muted);">🔒 Автоблокировка консоли: <strong>3 мин бездействия</strong></span>' +
+                '<span id="lockTimerTxt" style="font-size:11px;color:var(--cyan);">Активна</span>' +
+            '</div>' +
+        '</div>';
+
+    admBody.appendChild(saasSec);
+
+    // 3. Логика пресетов
+    document.getElementById('presetExamBtn').onclick = function() {
+        const cfg = { wave: false, breath: true, ege: false, donate: false, poster: false, focus: true };
+        localStorage.setItem('super_modules', JSON.stringify(cfg));
+        localStorage.setItem('rf_main_mode', 'essay');
+        alert('Пресет «Боевой день ИС» применен! Страница обновится.');
+        location.reload();
+    };
+
+    document.getElementById('presetEgeBtn').onclick = function() {
+        const cfg = { wave: false, breath: false, ege: true, donate: true, poster: false, focus: false };
+        localStorage.setItem('super_modules', JSON.stringify(cfg));
+        localStorage.setItem('rf_main_mode', 'ege');
+        alert('Пресет «Режим ЕГЭ 2027» применен! Страница обновится.');
+        location.reload();
+    };
+
+    document.getElementById('presetFullBtn').onclick = function() {
+        localStorage.removeItem('super_modules');
+        alert('Все модули снова включены! Страница обновится.');
+        location.reload();
+    };
+
+    // 4. Генератор публичной ссылки
+    document.getElementById('makeShareUrlBtn').onclick = function() {
+        const u = new URL(window.location.origin + window.location.pathname);
+        const tzVal = document.getElementById('tz') ? document.getElementById('tz').value : '4';
+        const msgVal = document.getElementById('shareMsgInp').value.trim();
+        const thVal = document.getElementById('shareThemeSel').value;
+        u.searchParams.set('tz', tzVal);
+        u.searchParams.set('th', thVal);
+        if (msgVal) u.searchParams.set('msg', msgVal);
+        navigator.clipboard.writeText(u.toString());
+        alert('Готово! Ссылка с вашим объявлением и темой скопирована — можно отправлять в чат класса!');
+    };
+
+    // 5. Безопасность: автоблокировка через 3 минуты бездействия + лог неудачных входов
+    let idleSec = 0;
+    setInterval(function() {
+        const isLogged = !admModal.classList.contains('hidden') && !admBody.classList.contains('hidden');
+        if (!isLogged) { idleSec = 0; return; }
+        idleSec++;
+        const rem = 180 - idleSec;
+        const lbl = document.getElementById('lockTimerTxt');
+        if (lbl) lbl.textContent = 'Блок через ' + Math.max(0, rem) + ' с';
+        if (idleSec >= 180) {
+            idleSec = 0;
+            admBody.classList.add('hidden');
+            const authView = document.getElementById('adminLogin') || document.getElementById('admAuth');
+            if (authView) authView.classList.remove('hidden');
+            admModal.classList.add('hidden');
+        }
+    }, 1000);
+
+    admModal.addEventListener('mousemove', function() { idleSec = 0; });
+    admModal.addEventListener('keydown', function() { idleSec = 0; });
+
+    const pBtn = document.getElementById('pBtn');
+    if (pBtn) {
+        pBtn.addEventListener('click', function() {
+            const entered = document.getElementById('pInp') ? document.getElementById('pInp').value : '';
+            const real = localStorage.getItem('pass') || 'Neo-DBF';
+            if (entered !== real) {
+                const logs = JSON.parse(localStorage.getItem('super_logs') || '[]');
+                logs.unshift('[' + new Date().toLocaleTimeString('ru-RU') + '] ⚠️ Неудачная попытка входа в админку!');
+                localStorage.setItem('super_logs', JSON.stringify(logs));
+            }
+        });
+    }
+})();
+</script>
 </body>
 </html>
 
