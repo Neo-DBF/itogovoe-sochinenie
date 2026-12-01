@@ -2879,5 +2879,74 @@ setTimeout(applyModules, 300);
     applyHoliday(null);
 })();
 </script>
+    <script>
+(function() {
+    // 1. Генерируем настоящие PNG-иконки 192x192 и 512x512 через Canvas для Chrome / Android
+    function makePngIcon(size) {
+        const cvs = document.createElement('canvas');
+        cvs.width = size;
+        cvs.height = size;
+        const c = cvs.getContext('2d');
+        c.fillStyle = '#070815';
+        c.fillRect(0, 0, size, size);
+        c.strokeStyle = '#38bdf8';
+        c.lineWidth = Math.max(4, size * 0.04);
+        c.strokeRect(size * 0.08, size * 0.08, size * 0.84, size * 0.84);
+        c.fillStyle = '#38bdf8';
+        c.font = 'bold ' + Math.round(size * 0.36) + 'px system-ui, sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('ИС', size / 2, size / 2 + size * 0.03);
+        return cvs.toDataURL('image/png');
+    }
+
+    const dynamicManifest = {
+        name: 'Итоговое сочинение • РФ',
+        short_name: 'Сочинение 11',
+        start_url: window.location.origin + window.location.pathname,
+        scope: window.location.origin + '/itogovoe-sochinenie/',
+        display: 'standalone',
+        background_color: '#070815',
+        theme_color: '#38bdf8',
+        icons: [
+            { src: makePngIcon(192), sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: makePngIcon(512), sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+    };
+
+    const blob = new Blob([JSON.stringify(dynamicManifest)], { type: 'application/manifest+json' });
+    const manifestUrl = URL.createObjectURL(blob);
+    let linkEl = document.querySelector('link[rel="manifest"]');
+    if (!linkEl) {
+        linkEl = document.createElement('link');
+        linkEl.rel = 'manifest';
+        document.head.appendChild(linkEl);
+    }
+    linkEl.href = manifestUrl;
+
+    // 2. Перехватываем системное событие установки и добавляем кнопку в шапку
+    let deferredPrompt = null;
+    const topBar = document.querySelector('.bar');
+    const instBtn = document.createElement('button');
+    instBtn.textContent = '📲 Установить';
+    instBtn.className = 'primary hidden';
+    if (topBar) topBar.appendChild(instBtn);
+
+    window.addEventListener('beforeinstallprompt', function(e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        instBtn.classList.remove('hidden');
+    });
+
+    instBtn.onclick = function() {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function() {
+            deferredPrompt = null;
+            instBtn.classList.add('hidden');
+        });
+    };
+})();
+</script>
 </body>
 </html>
