@@ -4,18 +4,129 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Итоговое сочинение • РФ (UTC+2 — UTC+12)</title>
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="preconnect" href="https://gstatic.com" crossorigin>
-    <link href="https://googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <style>
+        :root {
+            --bg-deep: #070815;
+            --bg-gradient: radial-gradient(circle at 15% 15%, rgba(99, 102, 241, 0.22) 0%, transparent 45%),
+                           radial-gradient(circle at 85% 80%, rgba(56, 189, 248, 0.22) 0%, transparent 50%),
+                           linear-gradient(180deg, #060918 0%, #0b1126 100%);
+            --glass-bg: rgba(15, 22, 46, 0.68);
+            --glass-border: rgba(165, 180, 252, 0.2);
+            --card-inner: rgba(9, 13, 30, 0.78);
+            --neon-cyan: #38bdf8;
+            --neon-violet: #a855f7;
+            --neon-emerald: #34d399;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        [data-theme="aurora"] {
+            --bg-deep: #050a14;
+            --bg-gradient: radial-gradient(circle at 20% 20%, rgba(52, 211, 153, 0.25) 0%, transparent 50%),
+                           radial-gradient(circle at 80% 30%, rgba(168, 85, 247, 0.25) 0%, transparent 50%),
+                           linear-gradient(180deg, #040812 0%, #091526 100%);
+            --neon-cyan: #2dd4bf;
+        }
+        [data-theme="spring"] {
+            --bg-deep: #e0f2fe;
+            --bg-gradient: radial-gradient(circle at 15% 15%, rgba(251, 207, 232, 0.55) 0%, transparent 50%),
+                           linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+            --glass-bg: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(56, 189, 248, 0.3);
+            --card-inner: rgba(241, 245, 249, 0.9);
+            --neon-cyan: #0284c7;
+            --neon-emerald: #059669;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+        }
+        [data-theme="minimal"] {
+            --bg-deep: #09090b;
+            --bg-gradient: #09090b;
+            --glass-bg: #121215;
+            --glass-border: #27272a;
+            --card-inner: #18181b;
+            --neon-cyan: #e4e4e7;
+            --neon-emerald: #22c55e;
+            --text-main: #fafafa;
+            --text-muted: #a1a1aa;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body {
+            background-color: var(--bg-deep);
+            background-image: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 16px 40px;
+            overflow-x: hidden;
+        }
+        .wrapper { position: relative; z-index: 1; max-width: 800px; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+        .hidden { display: none !important; }
+        .alert-banner { background: rgba(56, 189, 248, 0.2); border: 1px solid var(--neon-cyan); padding: 12px; border-radius: 14px; text-align: center; font-weight: 600; }
+        .top-controls, .nav-tabs, .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--glass-border);
+            border-radius: 22px;
+        }
+        .top-controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
+        .control-group { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--text-muted); }
+        .glass-select, .glass-input { background: var(--card-inner); color: var(--text-main); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 11px; font-size: 0.85rem; outline: none; }
+        .glass-input { width: 100%; }
+        .action-btn, .primary-btn, .secondary-btn { cursor: pointer; border-radius: 11px; font-weight: 600; font-size: 0.85rem; padding: 8px 14px; border: 1px solid var(--glass-border); transition: 0.2s; }
+        .action-btn { background: rgba(56, 189, 248, 0.16); color: var(--text-main); border-color: var(--neon-cyan); }
+        .primary-btn { background: var(--neon-cyan); color: #06101f; border: none; }
+        .secondary-btn { background: var(--card-inner); color: var(--text-main); }
+        .nav-tabs { display: flex; gap: 6px; padding: 6px; flex-wrap: wrap; }
+        .nav-btn { flex: 1; min-width: 130px; background: transparent; border: none; color: var(--text-muted); padding: 10px; border-radius: 14px; font-weight: 600; cursor: pointer; }
+        .nav-btn.active { background: var(--card-inner); color: var(--text-main); border: 1px solid var(--glass-border); }
+        .glass-card { padding: 28px 24px; text-align: center; }
+        .glass-card.exam-active { border-color: var(--neon-emerald); box-shadow: 0 0 30px rgba(52, 211, 153, 0.25); }
+        .top-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: var(--neon-cyan); padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; margin-bottom: 14px; }
+        h1 { font-size: 1.9rem; font-weight: 800; margin-bottom: 6px; }
+        .subtitle { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 22px; }
+        .tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 24px; }
+        .tab-btn { background: var(--card-inner); color: var(--text-muted); border: 1px solid var(--glass-border); padding: 8px 14px; border-radius: 12px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+        .tab-btn.active { border-color: var(--neon-cyan); color: var(--text-main); }
+        .timer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+        .timer-grid.exam-mode { grid-template-columns: repeat(3, 1fr); max-width: 500px; margin: 0 auto 18px; }
+        .time-box { background: var(--card-inner); border: 1px solid var(--glass-border); border-radius: 18px; padding: 18px 8px; }
+        .time-value { font-size: 2.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .time-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; margin-top: 6px; letter-spacing: 1px; }
+        .progress-wrap { max-width: 500px; margin: 0 auto 18px; }
+        .progress-bar-bg { height: 8px; background: var(--card-inner); border-radius: 999px; overflow: hidden; border: 1px solid var(--glass-border); }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-emerald)); }
+        .status-banner { display: inline-block; padding: 10px 16px; border-radius: 12px; background: var(--card-inner); border: 1px solid var(--glass-border); font-size: 0.9rem; color: var(--text-muted); }
+        .status-banner strong { color: var(--text-main); }
+        .status-banner.live { border-color: var(--neon-emerald); color: var(--neon-emerald); }
+        .daily-quote { margin-top: 14px; font-size: 0.86rem; font-style: italic; color: var(--text-muted); }
+        .text-left { text-align: left; }
+        .checklist-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .checklist-grid, .books-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .check-item, .book-card, .crit-card { background: var(--card-inner); border: 1px solid var(--glass-border); padding: 14px; border-radius: 16px; }
+        .check-item { display: flex; gap: 10px; cursor: pointer; user-select: none; }
+        .check-item.checked { border-color: var(--neon-emerald); opacity: 0.8; }
+        .check-box { width: 20px; height: 20px; min-width: 20px; border-radius: 6px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; font-weight: 800; color: transparent; }
+        .check-item.checked .check-box { background: var(--neon-emerald); border-color: var(--neon-emerald); color: #061815; }
+        .check-item.checked .check-title { text-decoration: line-through; color: var(--text-muted); }
+        .check-note { display: block; font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+        .author-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 18px 24px; text-align: left; }
+        .author-links { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
+        .author-links a { color: var(--neon-cyan); text-decoration: none; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(3, 5, 15, 0.82); backdrop-filter: blur(8px); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .modal-card { max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; text-align: left; }
+        .admin-block { border-top: 1px solid var(--glass-border); padding-top: 12px; margin-top: 12px; }
+        .btn-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        @media (max-width: 600px) { .timer-grid { grid-template-columns: repeat(2, 1fr); } .checklist-grid, .books-grid { grid-template-columns: 1fr; } }
+    </style>
 </head>
 <body>
 
 <div class="wrapper">
-    <!-- Важное объявление из админки -->
     <div class="alert-banner hidden" id="globalAlert">Объявление</div>
 
-    <!-- Верхняя панель управления -->
     <header class="top-controls">
         <div class="control-group">
             <label for="tzSelect">Регион:</label>
@@ -25,229 +136,311 @@
                 <option value="4" selected>Удмуртская Республика (UTC+4)</option>
                 <option value="5">Екатеринбург / Пермь (UTC+5)</option>
                 <option value="6">Омск (UTC+6)</option>
-                <option value="7">Красноярск / Новосибирск (UTC+7)</option>
-                <option value="8">Иркутск (UTC+8)</option>
-                <option value="9">Якутск (UTC+9)</option>
-                <option value="10">Владивосток (UTC+10)</option>
-                <option value="11">Магадан (UTC+11)</option>
-                <option value="12">Камчатка (UTC+12)</option>
-            </select>
-        </div>
+                Красноярск / Новосибирск (UTC+7)
+Иркутск (UTC+8)
+Якутск (UTC+9)
+Владивосток (UTC+10)
+Магадан (UTC+11)
+Камчатка (UTC+12)
 
-        <div class="control-group">
-            <label for="themeSelect">Атмосфера:</label>
-            <select id="themeSelect" class="glass-select">
-                <option value="winter">Зимняя ночь</option>
-                <option value="aurora">Ночное сияние</option>
-                <option value="spring">Весеннее утро</option>
-                <option value="minimal">Строгий минимализм</option>
-            </select>
-        </div>
 
-        <button class="action-btn" id="shareBtn" title="Скопировать ссылку с вашим регионом">
-            Поделиться
-        </button>
-    </header>
+Атмосфера:
+Зимняя ночь
+Ночное сияние
+Весеннее утро
+Строгий минимализм
 
-    <!-- Навигация по разделам -->
-    <nav class="nav-tabs">
-        <button class="nav-btn active" data-section="timerSection">Таймер и сборы</button>
-        <button class="nav-btn" data-section="booksSection">Банк аргументов</button>
-        <button class="nav-btn" data-section="criteriaSection">Критерии ФИПИ</button>
-        <button class="nav-btn" data-section="draftSection">Пробный черновик</button>
-    </nav>
 
-    <!-- РАЗДЕЛ 1: ТАЙМЕР И ЧЕКЛИСТ -->
-    <main id="timerSection" class="section-view active">
-        <div class="glass-card" id="mainCard">
-            <div class="top-pill">
-                <span class="pulse-dot">•</span>
-                <span id="regionBadge">Удмуртская Республика • UTC+4 (10:00)</span>
-            </div>
+Поделиться
+Таймер и сборы
+Банк аргументов
+Критерии ФИПИ
+Черновик и проверка
+Удмуртская Республика • UTC+4 (10:00)
+Итоговое сочинение
+Официальное расписание • Начало в 10:00 по местному времени
+Чеклист на экзамен
+0 / 6 готово
 
-            <h1 id="pageTitle">Итоговое сочинение</h1>
-            <p class="subtitle">Официальное расписание • Начало в 10:00 по местному времени</p>
 
-            <div class="tabs" id="stageTabs">Загрузка этапов...</div>
-            <div id="timerContainer">Загрузка таймера...</div>
-            <div class="status-banner" id="statusBanner">Синхронизация времени...</div>
-            <p class="daily-quote" id="dailyQuote">«Главное — спокойствие, четкий тезис и опора на любимую книгу.»</p>
-        </div>
 
-        <div class="glass-card checklist-card">
-            <div class="checklist-header">
-                <h2>Чеклист на экзамен</h2>
-                <span class="checklist-counter" id="checkCounter">0 / 6 готово</span>
-            </div>
-            <div class="checklist-grid" id="checklistGrid">Загрузка списка...</div>
-        </div>
-    </main>
+Универсальные книги для К2
 
-    <!-- РАЗДЕЛ 2: БАНК УНИВЕРСАЛЬНЫХ КНИГ -->
-    <section id="booksSection" class="section-view hidden">
-        <div class="glass-card text-left">
-            <div class="section-head">
-                <h2>Универсальные произведения для К2</h2>
-                <p class="subtitle-sm">Проверенные книги, которые закрывают большинство тем всех 3 разделов ФИПИ</p>
-            </div>
-            <div class="books-grid" id="booksGrid">Загрузка книг...</div>
-        </div>
-    </section>
+Критерии зачета ФИПИ (Т1–Т2, К1–К5)
 
-    <!-- РАЗДЕЛ 3: КРИТЕРИИ ЗАЧЕТА ФИПИ -->
-    <section id="criteriaSection" class="section-view hidden">
-        <div class="glass-card text-left">
-            <div class="section-head">
-                <h2>Правила получения «зачета» (ФИПИ)</h2>
-                <p class="subtitle-sm">Чтобы получить итоговый «зачет», нужно выполнить Т1 + Т2 + К1 + К2 + хотя бы один из К3–К5</p>
-            </div>
-            <div class="criteria-list" id="criteriaList">Загрузка критериев...</div>
-        </div>
-    </section>
+Пробный черновик и проверка ФИПИ
 
-    <!-- РАЗДЕЛ 4: ПРОБНЫЙ ЧЕРНОВИК И ГИБРИДНЫЙ ЭКСПЕРТ -->
-    <section id="draftSection" class="section-view hidden">
-        <div class="glass-card text-left">
-            <div class="section-head">
-                <h2>Тренажер и гибридный эксперт ФИПИ</h2>
-                <p class="subtitle-sm">Автоматический подсчет слов, проверка по К1–К5 и опциональный разбор нейросетью</p>
-            </div>
+Случайная тема
 
-            <div class="btn-row wrap" style="margin-bottom: 12px;">
-                <button class="secondary-btn sm" id="randomTopicBtn">Случайная тема ФИПИ</button>
-                <button class="secondary-btn sm" id="toggleApiBtn">Подключить нейросеть (API)</button>
-            </div>
 
-            <input type="text" id="essayTopicInput" class="glass-input" placeholder="Выберите случайную тему или впишите свою..." style="margin-bottom: 12px;">
 
-            <!-- Настройки API (скрыты по умолчанию) -->
-            <div id="apiSettingsBox" class="admin-block hidden" style="margin-bottom: 14px; padding: 14px; background: var(--card-inner); border-radius: 14px;">
-                <h4>Настройка внешнего ИИ-эксперта (OpenRouter / Groq / OpenAI)</h4>
-                <div class="grid-2" style="margin-top: 8px;">
-                    <input type="text" id="apiEndpointInput" class="glass-input" placeholder="URL (по умолч. OpenRouter)" value="https://openrouter.ai">
-                    <input type="text" id="apiModelInput" class="glass-input" placeholder="Модель" value="google/gemma-2-9b-it:free">
-                </div>
-                <input type="password" id="apiKeyInput" class="glass-input" placeholder="Вставьте ваш API-ключ (сохраняется только у вас в браузере)">
-                <button class="primary-btn sm" id="saveApiBtn" style="margin-top: 8px;">Сохранить ключ API</button>
-            </div>
 
-            <textarea id="essayTextArea" class="glass-input" rows="11" placeholder="Начните писать сочинение здесь... Черновик сохраняется автоматически." style="resize: vertical; line-height: 1.55;"></textarea>
+Слов: 0 / 250 минимум
+Проверить по К1–К5
 
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 0.85rem;">
-                <span id="wordCountBadge">Слов: <strong>0</strong> / 250 минимум (рек. 350+)</span>
-                <div class="btn-row" style="margin-top: 0;">
-                    <button class="primary-btn sm" id="runLocalCheckBtn">Локальная проверка (К1–К5)</button>
-                    <button class="action-btn" id="runAiCheckBtn" style="padding: 7px 12px; font-size: 0.8rem;">Проверить нейросетью</button>
-                </div>
-            </div>
 
-            <div id="expertResultBox" class="hidden" style="margin-top: 18px; padding: 18px; background: var(--card-inner); border: 1px solid var(--glass-border); border-radius: 16px; line-height: 1.5; font-size: 0.88rem;">Результат проверки</div>
-        </div>
-    </section>
+Автор идеи и разработки: Борисов Данил Дмитриевич
 
-    <!-- ФУТЕР АВТОРА -->
-    <footer class="glass-card author-footer">
-        <div class="author-info">
-            <div class="author-title">Автор идеи и разработки: <strong>Борисов Данил Дмитриевич</strong></div>
-            <div class="author-links">
-                <span>Ученик 11 класса</span> •
-                <a href="https://github.com" target="_blank" rel="noopener">GitHub: Neo-DBF</a> •
-                <a href="mailto:borisov.danil678@gmail.com">borisov.danil678@gmail.com</a>
-            </div>
-        </div>
-        <button class="admin-trigger" id="openAdminBtn">Админ-панель</button>
-    </footer>
-</div>
+Ученик 11 класса • GitHub: Neo-DBF • borisov.danil678@gmail.com
 
-<!-- МОДАЛЬНОЕ ОКНО АДМИНИСТРАТОРА -->
-<div class="modal-overlay hidden" id="adminModal">
-    <div class="glass-card modal-card">
-        <div class="modal-header">
-            <h3>Панель администратора (Neo-DBF)</h3>
-            <button class="close-modal" id="closeAdminBtn">✕</button>
-        </div>
 
-        <!-- Экран входа -->
-        <div id="adminLoginView">
-            <p class="modal-desc">Введите пароль администратора для управления сайтом:</p>
-            <input type="password" id="adminPassInput" class="glass-input" placeholder="Пароль (по умолчанию Neo-DBF)">
-            <div class="modal-actions">
-                <button class="primary-btn" id="loginSubmitBtn">Войти</button>
-                <button class="link-btn" id="forgotPassBtn">Забыли пароль?</button>
-            </div>
-            <p class="error-text hidden" id="loginError">Неверный пароль</p>
-        </div>
+Админ-панель
 
-        <!-- Экран управления -->
-        <div id="adminPanelView" class="hidden">
-            <div class="admin-stats">
-                <div class="stat-box">
-                    <span class="stat-num" id="statTotalVisits">...</span>
-                    <span class="stat-lbl">Всего визитов (онлайн)</span>
-                </div>
-                <div class="stat-box">
-                    <span class="stat-num" id="statLocalVisits">1</span>
-                    <span class="stat-lbl">Открытий на этом ПК</span>
-                </div>
-            </div>
-                        <div class="admin-block">
-                <h4>1. Важное объявление сверху страницы</h4>
-                <input type="text" id="adminAlertInput" class="glass-input" placeholder="Например: Сбор у школы в 08:45, не забудьте паспорта!">
-                <div class="btn-row">
-                    <button class="primary-btn sm" id="saveAlertBtn">Опубликовать</button>
-                    <button class="secondary-btn sm" id="clearAlertBtn">Скрыть</button>
-                </div>
-            </div>
+Админ-панель (Neo-DBF)
+✕
 
-            <div class="admin-block">
-                <h4>2. Напутствие / Цитата под таймером</h4>
-                <input type="text" id="adminQuoteInput" class="glass-input" placeholder="Текст мотивации для выпускников...">
-                <button class="primary-btn sm" id="saveQuoteBtn">Сохранить фразу</button>
-            </div>
 
-            <div class="admin-block">
-                <h4>3. Ручной перенос даты этапа</h4>
-                <div class="grid-2">
-                    <select id="adminStageSelect" class="glass-select full">
-                        <option value="0">Основной срок (декабрь)</option>
-                        <option value="1">Доп. срок №1 (февраль)</option>
-                        <option value="2">Доп. срок №2 (апрель)</option>
-                    </select>
-                    <input type="datetime-local" id="adminCustomDate" class="glass-input">
-                </div>
-                <div class="btn-row">
-                    <button class="primary-btn sm" id="saveDateBtn">Применить дату</button>
-                    <button class="secondary-btn sm" id="resetDatesBtn">Вернуть авто-даты</button>
-                </div>
-            </div>
 
-            <div class="admin-block">
-                <h4>4. Редактор чеклиста</h4>
-                <div class="grid-2">
-                    <input type="text" id="newCheckTitle" class="glass-input" placeholder="Название пункта">
-                    <input type="text" id="newCheckNote" class="glass-input" placeholder="Короткое пояснение">
-                </div>
-                <button class="primary-btn sm" id="addCheckBtn">Добавить пункт</button>
-                <div class="admin-check-list" id="adminCheckList">Список пунктов</div>
-            </div>
 
-            <div class="admin-block">
-                <h4>5. Инструменты и безопасность</h4>
-                <div class="btn-row wrap">
-                    <button class="secondary-btn sm" id="testExamBtn">Тест режима экзамена (3ч 55м)</button>
-                    <button class="secondary-btn sm" id="exportConfigBtn">Экспорт настроек (JSON)</button>
-                    <button class="secondary-btn sm" id="importConfigBtn">Импорт настроек</button>
-                </div>
-                <div class="grid-2 mt-10">
-                    <input type="password" id="newPassInput" class="glass-input" placeholder="Новый пароль админа">
-                    <button class="primary-btn sm" id="changePassBtn">Сменить пароль</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+Войти
+Забыли пароль?
 
-<script src="./app.js?v=3"></script>
-<script src="./expert.js?v=3"></script>
-</body>
-</html>
+
+Визитов на этом устройстве: 1
+Объявление сверху
+
+
+Показать
+Скрыть
+
+
+
+Ручной перенос даты этапа
+
+Основной срок
+Доп. срок №1
+Доп. срок №2
+
+
+
+Применить
+Авто-даты
+
+
+
+Инструменты
+
+Тест режима экзамена (3ч 55м)
+
+
+Сменить пароль
+
+
+
+(function() {
+const EXAM_MS = 14100000;
+let stageIdx = 0;
+let testMode = false;
+let testStart = 0;
+function pad(n) { return String(n).padStart(2, '0'); }
+function getWed(y, m, n) {
+const d = new Date(Date.UTC(y, m, 1));
+const off = (3 - d.getUTCDay() + 7) % 7;
+return { y: y, m: m + 1, d: 1 + off + (n - 1) * 7 };
+}
+function buildStages() {
+const now = new Date();
+const sy = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+const ny = sy + 1;
+document.getElementById('pageTitle').textContent = 'Итоговое сочинение ' + sy + '/' + ny;
+const tz = Number(localStorage.getItem('rf_tz') || 4);
+const tzStr = (tz >= 0 ? '+' : '-') + pad(Math.abs(tz)) + ':00';
+const auto = [getWed(sy, 11, 1), getWed(ny, 1, 1), getWed(ny, 3, 2)];
+const custom = JSON.parse(localStorage.getItem('rf_custom_dt') || '{}');
+const names = ['Основной срок', 'Доп. срок №1', 'Доп. срок №2'];
+const mShort = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const mFull = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+return names.map(function(name, i) {
+const c = custom[String(i)];
+if (c) {
+const dt = new Date(c + tzStr);
+return {
+name: name,
+short: dt.getDate() + ' ' + mShort.at(dt.getMonth()),
+full: dt.getDate() + ' ' + mFull.at(dt.getMonth()) + ' ' + dt.getFullYear() + ' в ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes()),
+ms: dt.getTime()
+};
+}
+const o = auto.at(i);
+return {
+name: name,
+short: o.d + ' ' + mShort.at(o.m - 1),
+full: o.d + ' ' + mFull.at(o.m - 1) + ' ' + o.y + ' в 10:00',
+ms: new Date(o.y + '-' + pad(o.m) + '-' + pad(o.d) + 'T10:00:00' + tzStr).getTime()
+};
+});
+}
+function renderTabs(stages) {
+const box = document.getElementById('stageTabs');
+box.innerHTML = stages.map(function(s, i) {
+return '' + s.name + ' (' + s.short + ')';
+}).join('');
+box.querySelectorAll('.tab-btn').forEach(function(b) {
+b.onclick = function() { testMode = false; stageIdx = Number(b.getAttribute('data-i')); tick(); };
+});
+}
+function tick() {
+const stages = buildStages();
+renderTabs(stages);
+const tzSel = document.getElementById('tzSelect');
+document.getElementById('regionBadge').textContent = tzSel.options.item(tzSel.selectedIndex).text + ' • Старт 10:00';
+const st = stages.at(stageIdx);
+const start = testMode ? testStart : st.ms;
+const end = start + EXAM_MS;
+const now = Date.now();
+const card = document.getElementById('mainCard');
+const tBox = document.getElementById('timerContainer');
+const ban = document.getElementById('statusBanner');
+if (now < start) {
+card.classList.remove('exam-active');
+const diff = start - now;
+tBox.innerHTML = '' +
+'' + pad(Math.floor(diff / 86400000)) + 'Дней' +
+'' + pad(Math.floor((diff / 3600000) % 24)) + 'Часов' +
+'' + pad(Math.floor((diff / 60000) % 60)) + 'Минут' +
+'' + pad(Math.floor((diff / 1000) % 60)) + 'Секунд' +
+'';
+ban.className = 'status-banner';
+ban.innerHTML = 'Старт: ' + st.full + '';
+} else if (now < end) {
+card.classList.add('exam-active');
+const rem = end - now;
+const pct = ((now - start) / EXAM_MS) * 100;
+tBox.innerHTML = '' +
+'' + pad(Math.floor(rem / 3600000)) + 'Часов' +
+'' + pad(Math.floor((rem / 60000) % 60)) + 'Минут' +
+'' + pad(Math.floor((rem / 1000) % 60)) + 'Секунд' +
+'';
+ban.className = 'status-banner live';
+ban.textContent = 'Идет экзамен (3 часа 55 минут)';
+} else {
+card.classList.remove('exam-active');
+tBox.innerHTML = 'Этап завершен!';
+ban.className = 'status-banner';
+ban.innerHTML = 'Дата: ' + st.full + '';
+}
+}
+const items = [
+{ id: '1', t: 'Паспорт без обложки', n: 'Обязателен для входа' },
+{ id: '2', t: '2–3 черные гелевые ручки', n: 'Проверенные заранее' },
+{ id: '3', t: 'Вода без газа и перекус', n: 'Прозрачная бутылка без этикетки' },
+{ id: '4', t: 'Лекарства (при необходимости)', n: 'Со справкой от врача' },
+{ id: '5', t: 'Обычные наручные часы', n: 'Без смарт-функций' },
+{ id: '6', t: 'Оставить телефон дома / в штабе', n: 'В аудитории запрещен' }
+];
+function renderChecks() {
+const st = JSON.parse(localStorage.getItem('rf_chk') || '{}');
+let c = 0;
+document.getElementById('checklistGrid').innerHTML = items.map(function(it) {
+const ok = Boolean(st[it.id]); if (ok) c++;
+return '✓' + it.t + '' + it.n + '';
+}).join('');
+document.getElementById('checkCounter').textContent = c + ' / ' + items.length + ' готово';
+document.querySelectorAll('.check-item').forEach(function(el) {
+el.onclick = function() {
+const id = el.getAttribute('data-id');
+st[id] = !st[id];
+localStorage.setItem('rf_chk', JSON.stringify(st));
+renderChecks();
+};
+});
+}
+const books = [
+{ t: '«Капитанская дочка» — А. С. Пушкин', d: 'Честь, долг, милосердие, нравственный выбор, семья.' },
+{ t: '«Судьба человека» — М. А. Шолохов', d: 'Война, сила духа, гуманизм, сострадание, ответственность.' },
+{ t: '«Война и мир» — Л. Н. Толстой', d: 'Смысл жизни, патриотизм, семья, духовные искания, природа.' },
+{ t: '«Преступление и наказание» — Ф. М. Достоевский', d: 'Совесть, раскаяние, цена ошибки, гордыня, самопожертвование.' }
+];
+document.getElementById('booksGrid').innerHTML = books.map(function(b) {
+return '' + b.t + '' + b.d + '';
+}).join('');
+const crits = [
+'Т1 (Обязательно): Объем от 250 слов (рекомендуется 350+).',
+'Т2 (Обязательно): Самостоятельность написания работы.',
+'К1 (Обязательно): Соответствие выбранной теме.',
+'К2 (Обязательно): Аргументация с опорой на литературное произведение.',
+'К3–К5 (Доп., нужен зачет хотя бы по 1): Композиция, качество речи, грамотность (до 5 ошибок на 100 слов).'
+];
+document.getElementById('criteriaList').innerHTML = crits.map(function(c) {
+return '' + c + '';
+}).join('');
+const tzSel = document.getElementById('tzSelect');
+const urlTz = new URLSearchParams(location.search).get('tz');
+if (urlTz) localStorage.setItem('rf_tz', urlTz);
+tzSel.value = localStorage.getItem('rf_tz') || '4';
+tzSel.onchange = function() { localStorage.setItem('rf_tz', tzSel.value); tick(); };
+const thSel = document.getElementById('themeSelect');
+thSel.value = localStorage.getItem('rf_th') || 'winter';
+document.documentElement.setAttribute('data-theme', thSel.value);
+thSel.onchange = function() { localStorage.setItem('rf_th', thSel.value); document.documentElement.setAttribute('data-theme', thSel.value); };
+document.querySelectorAll('.nav-btn').forEach(function(b) {
+b.onclick = function() {
+document.querySelectorAll('.nav-btn').forEach(function(x) { x.classList.remove('active'); });
+document.querySelectorAll('.sec-view').forEach(function(x) { x.classList.add('hidden'); });
+b.classList.add('active');
+document.getElementById(b.getAttribute('data-sec')).classList.remove('hidden');
+};
+});
+document.getElementById('shareBtn').onclick = function() {
+const u = new URL(location.href); u.searchParams.set('tz', tzSel.value);
+navigator.clipboard.writeText(u.toString());
+alert('Ссылка для вашего региона скопирована!');
+};
+const topics = ['Какие поступки заслуживают уважения?', 'Почему важно уметь прощать?', 'Роль семьи в становлении личности', 'Как прогресс влияет на человека?'];
+document.getElementById('rndTopicBtn').onclick = function() {
+document.getElementById('topicInput').value = topics.at(Math.floor(Math.random() * topics.length));
+};
+const draftArea = document.getElementById('draftArea');
+draftArea.oninput = function() {
+const w = draftArea.value.trim().split(/\s+/).filter(Boolean).length;
+document.getElementById('wordBadge').textContent = 'Слов: ' + w + ' / 250 минимум';
+};
+document.getElementById('checkEssayBtn').onclick = function() {
+const txt = draftArea.value.trim();
+const w = txt.split(/\s+/).filter(Boolean).length;
+const hasBook = /(пушкин|толстой|достоевский|шолохов|булгаков|роман|повесть|рассказ|произведен|герой|«)/i.test(txt);
+const paras = txt.split(/\n+/).filter(function(p) { return p.trim().length > 10; }).length;
+const res = document.getElementById('essayResult');
+res.classList.remove('hidden');
+res.innerHTML = 'Результат: Слов: ' + w + ' (' + (w >= 250 ? 'Т1: ЗАЧЕТ' : 'Т1: НЕЗАЧЕТ') + ') • Литература (К2): ' + (hasBook ? 'ЗАЧЕТ' : 'НЕЗАЧЕТ') + ' • Абзацев (К3): ' + paras;
+};
+const modal = document.getElementById('adminModal');
+document.getElementById('openAdminBtn').onclick = function() { modal.classList.remove('hidden'); };
+document.getElementById('closeAdminBtn').onclick = function() { modal.classList.add('hidden'); };
+document.getElementById('loginBtn').onclick = function() {
+if (document.getElementById('passInput').value === (localStorage.getItem('rf_pass') || 'Neo-DBF')) {
+document.getElementById('adminLogin').classList.add('hidden');
+document.getElementById('adminBody').classList.remove('hidden');
+} else { alert('Неверный пароль'); }
+};
+document.getElementById('resetPassBtn').onclick = function() {
+if ((prompt('Введите почту автора:') || '').trim().toLowerCase() === 'borisov.danil678@gmail.com') {
+localStorage.removeItem('rf_pass'); alert('Пароль сброшен на Neo-DBF');
+}
+};
+document.getElementById('saveAlert').onclick = function() { localStorage.setItem('rf_alert', document.getElementById('alertInput').value); applyAlert(); };
+document.getElementById('delAlert').onclick = function() { localStorage.removeItem('rf_alert'); applyAlert(); };
+document.getElementById('saveDt').onclick = function() {
+const c = JSON.parse(localStorage.getItem('rf_custom_dt') || '{}');
+c[document.getElementById('stageSel').value] = document.getElementById('customDt').value;
+localStorage.setItem('rf_custom_dt', JSON.stringify(c)); tick();
+};
+document.getElementById('resetDt').onclick = function() { localStorage.removeItem('rf_custom_dt'); tick(); };
+document.getElementById('testExamBtn').onclick = function() { testMode = !testMode; testStart = Date.now(); modal.classList.add('hidden'); tick(); };
+document.getElementById('savePass').onclick = function() { localStorage.setItem('rf_pass', document.getElementById('newPass').value); alert('Пароль изменен'); };
+function applyAlert() {
+const a = localStorage.getItem('rf_alert');
+const el = document.getElementById('globalAlert');
+if (a) { el.textContent = a; el.classList.remove('hidden'); } else { el.classList.add('hidden'); }
+}
+const v = Number(localStorage.getItem('rf_v') || 0) + 1;
+localStorage.setItem('rf_v', v);
+document.getElementById('localVisits').textContent = v;
+const stList = buildStages();
+const next = stList.findIndex(function(s) { return (s.ms + EXAM_MS) > Date.now(); });
+if (next !== -1) stageIdx = next;
+applyAlert();
+renderChecks();
+tick();
+setInterval(tick, 1000);
+})();
